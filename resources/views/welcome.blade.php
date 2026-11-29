@@ -2,10 +2,6 @@
 
 @section('title', $settings['school_name'] ?? 'SD Negeri Negeri Lama - Modern & Berkarakter')
 
-@section('styles')
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-@endsection
-
 @section('content')
 <!-- Hero Section -->
 <section class="h-hero">
@@ -157,6 +153,5 @@
 @endsection
 
 @section('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="{{ asset('mentahan2/js/welcome.js') }}?v={{ filemtime(public_path('mentahan2/js/welcome.js')) ?: time() }}"></script>
+<script defer src="{{ asset('mentahan2/js/welcome.js') }}?v={{ filemtime(public_path('mentahan2/js/welcome.js')) ?: time() }}"></script>
 @endsection
