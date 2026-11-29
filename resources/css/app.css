@@ -625,7 +625,7 @@
     .h-hero {
         @apply relative overflow-hidden;
         padding: 84px 4% 110px;
-        background-image: url('/mentahan2/img/image1.png');
+        background-image: url('/mentahan2/img/welcome-hero.jpg');
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;

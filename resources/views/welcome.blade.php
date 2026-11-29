@@ -2,6 +2,10 @@
 
 @section('title', $settings['school_name'] ?? 'SD Negeri Negeri Lama - Modern & Berkarakter')
 
+@section('styles')
+<link rel="preload" as="image" href="{{ asset('mentahan2/img/welcome-hero.jpg') }}" fetchpriority="high">
+@endsection
+
 @section('content')
 <!-- Hero Section -->
 <section class="h-hero">
