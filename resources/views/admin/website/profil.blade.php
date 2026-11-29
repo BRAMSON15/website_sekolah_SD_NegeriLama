@@ -100,21 +100,6 @@
             </div>
         </div>
 
-        <!-- Panel 4: Sejarah Singkat Sekolah -->
-        <div class="information-panel">
-            <div class="information-panel-heading">
-                <h3><i class="fa-solid fa-landmark" style="color: #1769d9;"></i> Sejarah Singkat Sekolah (Opsional)</h3>
-                <p>Cerita perjalanan dan dedikasi sekolah sejak didirikan</p>
-            </div>
-            <div class="form-group">
-                <label>Ringkasan Sejarah</label>
-                @php
-                    $defaultHistory = "SD Negeri Negeri Lama didirikan dengan tekad luhur untuk mencerdaskan kehidupan bangsa di daerah ini. Berawal dari beberapa ruang kelas sederhana, sekolah kini telah berkembang pesat menjadi salah satu institusi pendidikan dasar unggulan yang melahirkan ribuan alumni berprestasi di berbagai bidang.";
-                @endphp
-                <textarea name="school_history" class="form-control" rows="4" placeholder="Tuliskan ringkasan sejarah sekolah...">{{ old('school_history', $settings['school_history'] ?? $defaultHistory) }}</textarea>
-            </div>
-        </div>
-
         <div class="form-actions" style="margin-top: 25px;">
             <a href="{{ route('dashboard') }}" class="btn btn-grey">Kembali ke Dashboard</a>
             <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Simpan Perubahan Profil</button>

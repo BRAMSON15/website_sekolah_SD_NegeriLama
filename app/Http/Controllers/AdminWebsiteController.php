@@ -13,7 +13,7 @@ class AdminWebsiteController extends Controller
     ) {}
 
     /* -------------------------------------------------------------
-     * 1. PROFIL SEKOLAH (Visi, Misi, Sambutan, Sejarah)
+     * 1. PROFIL SEKOLAH (Visi, Misi, dan Tujuan)
      * ------------------------------------------------------------- */
     public function profil()
     {
@@ -29,7 +29,6 @@ class AdminWebsiteController extends Controller
             'school_vision'      => ['required', 'string'],
             'school_mission'     => ['required', 'string'],
             'school_objectives'  => ['required', 'string'],
-            'school_history'     => ['nullable', 'string'],
         ]);
 
         $this->websiteService->saveSettings($validated);

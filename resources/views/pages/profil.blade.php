@@ -7,7 +7,7 @@
   <div class="pv-hero-inner">
     <span class="pv-hero-chip"><i class="fa-solid fa-school"></i> Profil Sekolah</span>
     <h1>Mengenal {{ $settings['school_name'] ?? 'SD Negeri Negeri Lama' }}</h1>
-    <p>Visi, misi, sejarah, dan tujuan pendidikan kami dalam membangun generasi cerdas, berkarakter, dan berprestasi.</p>
+    <p>Visi, misi, dan tujuan pendidikan kami dalam membangun generasi cerdas, berkarakter, dan berprestasi.</p>
   </div>
 </div>
 
@@ -34,15 +34,6 @@
     </div>
     @endif
   </div>
-
-  @if(!empty($settings['school_history']))
-  <div class="pv-card" style="margin-top: 26px;">
-    <h2 class="pv-title"><i class="fa-solid fa-landmark"></i> Sejarah Sekolah</h2>
-    <p style="color: var(--muted); line-height: 1.85; margin: 0; font-size: 0.95rem;">
-      {{ $settings['school_history'] }}
-    </p>
-  </div>
-  @endif
 
   @if(!empty($settings['school_objectives']))
   <div class="pv-card">

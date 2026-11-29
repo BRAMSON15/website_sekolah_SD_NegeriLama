@@ -214,7 +214,7 @@
           <div class="mobile-nav-icon"><i class="fa-solid fa-school"></i></div>
           <div class="mobile-nav-text">
             <span class="title">Profil Sekolah</span>
-            <span class="desc">Visi, misi, sejarah, & kepemimpinan</span>
+            <span class="desc">Visi, misi, & tujuan pendidikan</span>
           </div>
           <i class="fa-solid fa-chevron-right arrow-icon"></i>
         </a>
