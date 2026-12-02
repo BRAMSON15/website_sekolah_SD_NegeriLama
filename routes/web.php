@@ -39,6 +39,8 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/welcome', [AuthController::class, 'welcome'])->name('welcome');
+    Route::post('/welcome/continue', [AuthController::class, 'continueFromWelcome'])->name('welcome.continue');
     Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard');
 
     // Kepala Sekolah Monitoring Routes (Kepala Sekolah & Admin)

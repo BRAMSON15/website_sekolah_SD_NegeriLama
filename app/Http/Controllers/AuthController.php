@@ -76,8 +76,36 @@ class AuthController extends Controller
         Auth::login($result['user'], $request->has('remember'));
         $request->session()->regenerate();
 
+        if (in_array($result['user']->role, ['kepala_sekolah', 'kepsek', 'guru', 'admin'])) {
+            return redirect()->route('welcome')
+                ->with('success', $this->loginSuccessMessage($credentials['type'], $result));
+        }
+
         return redirect()->intended(route($this->dashboardRoute($result['user']->role)))
             ->with('success', $this->loginSuccessMessage($credentials['type'], $result));
+    }
+
+    public function welcome()
+    {
+        $user = Auth::user();
+
+        if (! in_array($user->role, ['kepala_sekolah', 'kepsek', 'guru', 'admin'])) {
+            return redirect()->route($this->dashboardRoute($user->role));
+        }
+
+        $settings = $this->websiteService->getSettings();
+        $roleLabel = match ($user->role) {
+            'kepala_sekolah', 'kepsek' => 'Kepala Sekolah',
+            'guru' => 'Guru',
+            default => 'Admin',
+        };
+
+        return view('auth.welcome', compact('settings', 'user', 'roleLabel'));
+    }
+
+    public function continueFromWelcome()
+    {
+        return redirect()->intended(route($this->dashboardRoute(Auth::user()->role)));
     }
 
     private function validatedLoginCredentials(Request $request): array
