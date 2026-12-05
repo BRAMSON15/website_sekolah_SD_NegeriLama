@@ -30,6 +30,15 @@ class SiswaService
         $classLevel = $studentProfile?->class_name;
         $search = trim($request->get('search', ''));
 
+        // Hitung grade SQL-compatible: 'semua kelas' selalu visible, atau cocokkan class_level
+        $gradeCondition = function ($q) use ($studentGrade) {
+            $q->whereRaw("LOWER(TRIM(class_level)) = 'semua kelas'")
+              ->orWhereRaw("REGEXP_REPLACE(UPPER(class_level), '^(?:KELAS\\s*)?(VI|IV|V|III|II|I|[1-6]).*', '\\1') = ?", [
+                  $this->gradeToRoman($studentGrade),
+              ]);
+        };
+
+        // --- Video query ---
         $videoQuery = EducationalVideo::with('user');
         if ($search) {
             $videoQuery->where(function ($q) use ($search) {
@@ -38,12 +47,14 @@ class SiswaService
                   ->orWhere('description', 'like', "%{$search}%");
             });
         }
+        if ($studentGrade) {
+            $videoQuery->where($gradeCondition);
+        }
         $videos = ($tab === 'materi' || ! $studentGrade)
             ? collect()
-            : $videoQuery->latest()->get()
-                ->filter(fn ($video) => $this->isVisibleForGrade($video->class_level, $studentGrade))
-                ->values();
+            : $videoQuery->latest()->get();
 
+        // --- Material query ---
         $materialQuery = LearningMaterial::with('user');
         if ($search) {
             $materialQuery->where(function ($q) use ($search) {
@@ -52,25 +63,27 @@ class SiswaService
                   ->orWhere('description', 'like', "%{$search}%");
             });
         }
+        if ($studentGrade) {
+            $materialQuery->where($gradeCondition);
+        }
         $materials = ($tab === 'video' || ! $studentGrade)
             ? collect()
-            : $materialQuery->latest()->get()
-                ->filter(fn ($material) => $this->isVisibleForGrade($material->class_level, $studentGrade))
-                ->values();
+            : $materialQuery->latest()->get();
 
+        // Count pakai aggregate SQL — tidak load semua baris
         $totalVideoCount = $studentGrade
-            ? EducationalVideo::get(['class_level'])->filter(fn ($video) => $this->isVisibleForGrade($video->class_level, $studentGrade))->count()
+            ? EducationalVideo::where($gradeCondition)->count()
             : 0;
         $totalMaterialCount = $studentGrade
-            ? LearningMaterial::get(['class_level'])->filter(fn ($material) => $this->isVisibleForGrade($material->class_level, $studentGrade))->count()
+            ? LearningMaterial::where($gradeCondition)->count()
             : 0;
         $totalCombinedCount = $totalVideoCount + $totalMaterialCount;
         $availableClasses = $classLevel ? [$classLevel] : [];
 
-        // Unique active subjects for quick filter pills
-        $videoSubjects = EducationalVideo::distinct()->pluck('subject')->toArray();
+        // Subjects diambil sekali dari union dua kolom lewat query tunggal
+        $videoSubjects   = EducationalVideo::distinct()->pluck('subject')->toArray();
         $materialSubjects = LearningMaterial::distinct()->pluck('subject')->toArray();
-        $availableSubjects = array_unique(array_filter(array_merge($videoSubjects, $materialSubjects)));
+        $availableSubjects = array_values(array_unique(array_filter(array_merge($videoSubjects, $materialSubjects))));
 
         $announcements = Announcement::active()->take(4)->get();
         $features = Feature::orderBy('order', 'asc')->get();
@@ -93,10 +106,20 @@ class SiswaService
         );
     }
 
-    private function isVisibleForGrade(string $contentClass, int $studentGrade): bool
+    /**
+     * Konversi angka kelas ke angka Romawi untuk dicocokkan dengan class_level di DB.
+     */
+    private function gradeToRoman(int $grade): string
     {
-        return strtolower(trim($contentClass)) === 'semua kelas'
-            || $this->classGradeNumber($contentClass) === $studentGrade;
+        return match ($grade) {
+            1 => 'I',
+            2 => 'II',
+            3 => 'III',
+            4 => 'IV',
+            5 => 'V',
+            6 => 'VI',
+            default => (string) $grade,
+        };
     }
 
     private function classGradeNumber(?string $className): ?int

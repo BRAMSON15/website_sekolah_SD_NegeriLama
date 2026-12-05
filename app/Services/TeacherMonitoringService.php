@@ -263,20 +263,23 @@ class TeacherMonitoringService
      */
     private function calculateStatusDistribution($performances): array
     {
-        $totalCount = max($performances->count(), 1);
+        $totalCount  = max($performances->count(), 1);
+        $activeCount  = $performances->where('status', 'active')->count();
+        $pendingCount = $performances->where('status', 'pending')->count();
+        $inactiveCount= $performances->where('status', 'inactive')->count();
 
         return [
             'active' => [
-                'count' => $performances->where('status', 'active')->count(),
-                'percentage' => ($performances->where('status', 'active')->count() / $totalCount) * 100,
+                'count'      => $activeCount,
+                'percentage' => ($activeCount / $totalCount) * 100,
             ],
             'pending' => [
-                'count' => $performances->where('status', 'pending')->count(),
-                'percentage' => ($performances->where('status', 'pending')->count() / $totalCount) * 100,
+                'count'      => $pendingCount,
+                'percentage' => ($pendingCount / $totalCount) * 100,
             ],
             'inactive' => [
-                'count' => $performances->where('status', 'inactive')->count(),
-                'percentage' => ($performances->where('status', 'inactive')->count() / $totalCount) * 100,
+                'count'      => $inactiveCount,
+                'percentage' => ($inactiveCount / $totalCount) * 100,
             ],
         ];
     }

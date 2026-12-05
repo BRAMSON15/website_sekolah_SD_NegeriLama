@@ -101,28 +101,26 @@ class TeacherActivityMonitor extends Component
     }
 
     /**
-     * Computed: Statistik guru aktif
+     * Computed: Statistik guru aktif — satu aggregate query, bukan 4 query terpisah.
      */
     #[Computed]
     public function teacherStats()
     {
+        $counts = User::where('role', 'guru')
+            ->leftJoin('teacher_performances', 'users.id', '=', 'teacher_performances.user_id')
+            ->selectRaw("
+                COUNT(*) as total_all,
+                SUM(CASE WHEN teacher_performances.status = 'active'   THEN 1 ELSE 0 END) as total_active,
+                SUM(CASE WHEN teacher_performances.status = 'pending'  THEN 1 ELSE 0 END) as total_pending,
+                SUM(CASE WHEN teacher_performances.status = 'inactive' THEN 1 ELSE 0 END) as total_inactive
+            ")
+            ->first();
+
         return [
-            'total_active' => User::where('role', 'guru')
-                ->whereHas('performance', function ($q) {
-                    $q->where('status', 'active');
-                })
-                ->count(),
-            'total_pending' => User::where('role', 'guru')
-                ->whereHas('performance', function ($q) {
-                    $q->where('status', 'pending');
-                })
-                ->count(),
-            'total_inactive' => User::where('role', 'guru')
-                ->whereHas('performance', function ($q) {
-                    $q->where('status', 'inactive');
-                })
-                ->count(),
-            'total_all' => User::where('role', 'guru')->count(),
+            'total_active'   => (int) $counts->total_active,
+            'total_pending'  => (int) $counts->total_pending,
+            'total_inactive' => (int) $counts->total_inactive,
+            'total_all'      => (int) $counts->total_all,
         ];
     }
 

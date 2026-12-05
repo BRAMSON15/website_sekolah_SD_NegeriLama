@@ -35,8 +35,8 @@ class GuruService
             'announcements' => Announcement::active()->count(),
         ];
 
-        $featuredVideo = EducationalVideo::latest()->first();
-        $recentMaterials = LearningMaterial::latest()->take(3)->get();
+        $featuredVideo = EducationalVideo::with('user')->latest()->first();
+        $recentMaterials = LearningMaterial::with('user')->latest()->take(3)->get();
 
         $classesList = $classNames
             ->map(function ($name) use ($user, $studentCounts, $managedClasses) {
@@ -174,12 +174,12 @@ class GuruService
             $activeVideo->increment('views_count');
         }
 
-        $allVideos = EducationalVideo::all();
+        // Gunakan aggregate SQL — tidak load seluruh tabel ke memori
         $stats = [
-            'total' => $allVideos->count(),
-            'youtube' => $allVideos->where('source_type', 'youtube')->count(),
-            'google_drive' => $allVideos->where('source_type', 'google_drive')->count(),
-            'views' => $allVideos->sum('views_count'),
+            'total'        => EducationalVideo::count(),
+            'youtube'      => EducationalVideo::where('source_type', 'youtube')->count(),
+            'google_drive' => EducationalVideo::where('source_type', 'google_drive')->count(),
+            'views'        => EducationalVideo::sum('views_count'),
         ];
 
         return compact('videos', 'activeVideo', 'stats');
@@ -254,6 +254,98 @@ class GuruService
     /* -------------------------------------------------------------
      * 4. PENGUMUMAN GURU
      * ------------------------------------------------------------- */
+    /* -------------------------------------------------------------
+     * 5. KONTEN PEMBELAJARAN PUBLIK (dipakai HomeController & KepalaSekolahService)
+     * ------------------------------------------------------------- */
+
+    /**
+     * Query video & materi dengan filter tab/class/search yang dapat digunakan
+     * baik di halaman publik maupun halaman monitoring kepsek.
+     *
+     * @param  Request  $request
+     * @param  bool     $withClassroomOptions  Sertakan daftar kelas dari tabel classrooms
+     * @return array
+     */
+    public function getLearningContentData(Request $request, bool $withClassroomOptions = false): array
+    {
+        $tab        = $request->get('tab', 'all');
+        $classLevel = $request->get('class_level');
+        $search     = trim($request->get('search', ''));
+
+        // --- Video query ---
+        $videoQuery = EducationalVideo::with('user');
+        if ($classLevel && $classLevel !== 'Semua Kelas') {
+            $videoQuery->where('class_level', $classLevel);
+        }
+        if ($search) {
+            $videoQuery->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('subject', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+        $videos = ($tab === 'materi') ? collect() : $videoQuery->latest()->get();
+
+        // --- Material query ---
+        $materialQuery = LearningMaterial::with('user');
+        if ($classLevel && $classLevel !== 'Semua Kelas') {
+            $materialQuery->where('class_level', $classLevel);
+        }
+        if ($search) {
+            $materialQuery->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('subject', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+        $materials = ($tab === 'video') ? collect() : $materialQuery->latest()->get();
+
+        // Count tanpa memuat ulang data menggunakan aggregate SQL
+        [$totalVideoCount, $totalMaterialCount] = $this->countFilteredContent($classLevel, $search);
+        $totalDownloads  = LearningMaterial::sum('downloads');
+        $totalCombined   = $totalVideoCount + $totalMaterialCount;
+
+        $result = compact(
+            'tab', 'classLevel', 'search',
+            'videos', 'materials',
+            'totalVideoCount', 'totalMaterialCount',
+            'totalDownloads', 'totalCombined'
+        );
+
+        if ($withClassroomOptions) {
+            $result['availableClasses'] = Classroom::orderBy('name')
+                ->pluck('name')
+                ->prepend('Semua Kelas')
+                ->all();
+        }
+
+        return $result;
+    }
+
+    /**
+     * Hitung jumlah video dan materi sesuai filter aktif tanpa memuat baris data.
+     */
+    private function countFilteredContent(?string $classLevel, string $search): array
+    {
+        $applyFilters = function ($query) use ($classLevel, $search) {
+            if ($classLevel && $classLevel !== 'Semua Kelas') {
+                $query->where('class_level', $classLevel);
+            }
+            if ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                      ->orWhere('subject', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%");
+                });
+            }
+        };
+
+        return [
+            EducationalVideo::where($applyFilters)->count(),
+            LearningMaterial::where($applyFilters)->count(),
+        ];
+    }
+
     public function getPengumuman(int $perPage = 10)
     {
         return Announcement::active()->latest('published_at')->paginate($perPage);

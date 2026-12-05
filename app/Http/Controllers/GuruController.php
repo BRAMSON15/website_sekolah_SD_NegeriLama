@@ -48,12 +48,13 @@ class GuruController extends Controller
 
     public function storeMateri(Request $request)
     {
+        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'subject' => ['required', 'string', 'max:100'],
-            'class_level' => ['required', 'string', 'max:100', Rule::in($this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all())],
+            'title'       => ['required', 'string', 'max:200'],
+            'subject'     => ['required', 'string', 'max:100'],
+            'class_level' => ['required', 'string', 'max:100', Rule::in($validClasses)],
             'description' => ['nullable', 'string', 'max:500'],
-            'file_type' => ['nullable', 'string', 'max:50'],
+            'file_type'   => ['nullable', 'string', 'max:50'],
             'materi_file' => ['nullable', 'file', 'max:10240'],
         ]);
 
@@ -170,13 +171,14 @@ class GuruController extends Controller
 
     public function storeVideo(Request $request)
     {
+        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'subject' => ['required', 'string', 'max:100'],
-            'class_level' => ['required', 'string', 'max:100', Rule::in($this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all())],
+            'title'       => ['required', 'string', 'max:200'],
+            'subject'     => ['required', 'string', 'max:100'],
+            'class_level' => ['required', 'string', 'max:100', Rule::in($validClasses)],
             'source_type' => ['nullable', 'string', 'in:auto,youtube,google_drive'],
-            'video_url' => ['required', 'string', 'max:1000'],
-            'duration' => ['required', 'string', 'max:30'],
+            'video_url'   => ['required', 'string', 'max:1000'],
+            'duration'    => ['required', 'string', 'max:30'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -189,13 +191,14 @@ class GuruController extends Controller
 
     public function updateVideo(Request $request, EducationalVideo $video)
     {
+        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'subject' => ['required', 'string', 'max:100'],
-            'class_level' => ['required', 'string', 'max:100', Rule::in($this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all())],
+            'title'       => ['required', 'string', 'max:200'],
+            'subject'     => ['required', 'string', 'max:100'],
+            'class_level' => ['required', 'string', 'max:100', Rule::in($validClasses)],
             'source_type' => ['nullable', 'string', 'in:auto,youtube,google_drive'],
-            'video_url' => ['required', 'string', 'max:1000'],
-            'duration' => ['required', 'string', 'max:30'],
+            'video_url'   => ['required', 'string', 'max:1000'],
+            'duration'    => ['required', 'string', 'max:30'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
 

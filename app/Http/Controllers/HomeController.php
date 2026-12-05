@@ -5,16 +5,16 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Announcement;
 use App\Models\Feature;
-use App\Models\EducationalVideo;
-use App\Models\LearningMaterial;
 use App\Models\User;
+use App\Services\GuruService;
 use App\Services\WebsiteContentService;
 use Illuminate\Support\Facades\Storage;
 
 class HomeController extends Controller
 {
     public function __construct(
-        protected WebsiteContentService $websiteService
+        protected WebsiteContentService $websiteService,
+        protected GuruService $guruService
     ) {}
 
     private function getSettings()
@@ -48,64 +48,14 @@ class HomeController extends Controller
     {
         $settings = $this->getSettings();
 
-        $tab = $request->get('tab', 'all'); // 'all', 'video', 'materi'
-        $classLevel = $request->get('class_level');
-        $search = trim($request->get('search', ''));
+        $contentData = $this->guruService->getLearningContentData($request);
 
-        // Query Videos
-        $videoQuery = EducationalVideo::with('user');
-        if ($classLevel && $classLevel !== 'Semua Kelas') {
-            $videoQuery->where('class_level', $classLevel);
-        }
-        if ($search) {
-            $videoQuery->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('subject', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-        $videos = ($tab === 'materi') ? collect() : $videoQuery->latest()->get();
-
-        // Query Materials
-        $materialQuery = LearningMaterial::with('user');
-        if ($classLevel && $classLevel !== 'Semua Kelas') {
-            $materialQuery->where('class_level', $classLevel);
-        }
-        if ($search) {
-            $materialQuery->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('subject', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-        $materials = ($tab === 'video') ? collect() : $materialQuery->latest()->get();
-
-        // Total Counts for Tabs (respecting active class and search filters)
-        $totalVideoCount = EducationalVideo::query()
-            ->when($classLevel && $classLevel !== 'Semua Kelas', fn($q) => $q->where('class_level', $classLevel))
-            ->when($search, fn($q) => $q->where(fn($sub) => $sub->where('title', 'like', "%{$search}%")->orWhere('subject', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%")))
-            ->count();
-
-        $totalMaterialCount = LearningMaterial::query()
-            ->when($classLevel && $classLevel !== 'Semua Kelas', fn($q) => $q->where('class_level', $classLevel))
-            ->when($search, fn($q) => $q->where(fn($sub) => $sub->where('title', 'like', "%{$search}%")->orWhere('subject', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%")))
-            ->count();
-
-        $totalCombinedCount = $totalVideoCount + $totalMaterialCount;
-
+        // Daftar kelas statis untuk halaman publik (tidak bergantung DB classrooms)
         $availableClasses = ['Semua Kelas', 'Kelas 4A', 'Kelas 5A', 'Kelas 6B'];
 
-        return view('pages.akademik', compact(
-            'settings',
-            'videos',
-            'materials',
-            'tab',
-            'classLevel',
-            'search',
-            'totalVideoCount',
-            'totalMaterialCount',
-            'totalCombinedCount',
-            'availableClasses'
+        return view('pages.akademik', array_merge(
+            ['settings' => $settings, 'availableClasses' => $availableClasses],
+            $contentData
         ));
     }
 

@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Services\GuruService;
 use App\Models\Announcement;
-use App\Models\Classroom;
 use App\Models\EducationalVideo;
 use App\Models\LearningMaterial;
 use App\Models\PpdbRegistration;
@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
 
 class KepalaSekolahService
 {
+    public function __construct(
+        protected GuruService $guruService
+    ) {}
     /**
      * Mengambil seluruh data agregasi dan metrik untuk Dashboard Eksekutif Kepala Sekolah.
      */
@@ -23,9 +26,18 @@ class KepalaSekolahService
         $totalSiswa = Student::count();
         $totalVideo = EducationalVideo::count();
         $totalMateri = LearningMaterial::count();
-        $totalPpdb = PpdbRegistration::count();
-        $totalPpdbPending = PpdbRegistration::whereIn('status', ['pending', 'menunggu'])->count();
-        $totalPpdbDiterima = PpdbRegistration::whereIn('status', ['accepted', 'diterima'])->count();
+        // Hitung semua status PPDB dalam satu query aggregate
+        $ppdbCounts = PpdbRegistration::query()
+            ->selectRaw("
+                COUNT(*) as total,
+                SUM(CASE WHEN status IN ('pending','menunggu') THEN 1 ELSE 0 END) as pending,
+                SUM(CASE WHEN status IN ('accepted','diterima') THEN 1 ELSE 0 END) as diterima
+            ")
+            ->first();
+
+        $totalPpdb         = (int) $ppdbCounts->total;
+        $totalPpdbPending  = (int) $ppdbCounts->pending;
+        $totalPpdbDiterima = (int) $ppdbCounts->diterima;
 
         // 2. Performa Guru Pengajar (Keaktifan Konten Digital)
         $teachers = User::where('role', 'guru')
@@ -76,7 +88,10 @@ class KepalaSekolahService
 
         $teachers = $query->get();
 
-        $totalTeachers = User::where('role', 'guru')->count();
+        // Gunakan koleksi yang sudah ada — tidak perlu query count terpisah
+        $totalTeachers = $search
+            ? User::where('role', 'guru')->count()   // count semua (bukan hanya hasil filter)
+            : $teachers->count();
         $totalVideosUploaded = EducationalVideo::count();
         $totalMaterialsUploaded = LearningMaterial::count();
 
@@ -91,63 +106,11 @@ class KepalaSekolahService
 
     /**
      * Mengambil data supervisi media pembelajaran (video & modul materi).
+     * Mendelegasikan ke GuruService::getLearningContentData() agar tidak ada duplikasi query.
      */
     public function getMonitoringPembelajaranData(Request $request): array
     {
-        $tab = $request->get('tab', 'all'); // 'all', 'video', 'materi'
-        $classLevel = $request->get('class_level');
-        $search = trim($request->get('search', ''));
-
-        // Query Videos
-        $videoQuery = EducationalVideo::with('user');
-        if ($classLevel && $classLevel !== 'Semua Kelas') {
-            $videoQuery->where('class_level', $classLevel);
-        }
-        if ($search) {
-            $videoQuery->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('subject', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-        $videos = ($tab === 'materi') ? collect() : $videoQuery->latest()->get();
-
-        // Query Materials
-        $materialQuery = LearningMaterial::with('user');
-        if ($classLevel && $classLevel !== 'Semua Kelas') {
-            $materialQuery->where('class_level', $classLevel);
-        }
-        if ($search) {
-            $materialQuery->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('subject', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-        $materials = ($tab === 'video') ? collect() : $materialQuery->latest()->get();
-
-        $totalVideoCount = EducationalVideo::count();
-        $totalMaterialCount = LearningMaterial::count();
-        $totalDownloads = LearningMaterial::sum('downloads');
-        $totalCombined = $totalVideoCount + $totalMaterialCount;
-
-        $availableClasses = Classroom::orderBy('name')
-            ->pluck('name')
-            ->prepend('Semua Kelas')
-            ->all();
-
-        return compact(
-            'tab',
-            'classLevel',
-            'search',
-            'videos',
-            'materials',
-            'totalVideoCount',
-            'totalMaterialCount',
-            'totalDownloads',
-            'totalCombined',
-            'availableClasses'
-        );
+        return $this->guruService->getLearningContentData($request, withClassroomOptions: true);
     }
 
     /**
@@ -189,13 +152,24 @@ class KepalaSekolahService
 
         $registrations = $query->latest()->get();
 
-        $totalAll = PpdbRegistration::count();
-        $totalPending = PpdbRegistration::whereIn('status', $statusGroups['menunggu'])->count();
-        $totalApproved = PpdbRegistration::whereIn('status', $statusGroups['diterima'])->count();
-        $totalRejected = PpdbRegistration::whereIn('status', $statusGroups['ditolak'])->count();
+        // Semua aggregate PPDB dalam satu query
+        $ppdbAgg = PpdbRegistration::query()
+            ->selectRaw("
+                COUNT(*) as total_all,
+                SUM(CASE WHEN status IN ('pending','menunggu') THEN 1 ELSE 0 END) as total_pending,
+                SUM(CASE WHEN status IN ('accepted','approved','diterima') THEN 1 ELSE 0 END) as total_approved,
+                SUM(CASE WHEN status IN ('rejected','ditolak') THEN 1 ELSE 0 END) as total_rejected,
+                SUM(CASE WHEN gender = 'L' THEN 1 ELSE 0 END) as total_laki,
+                SUM(CASE WHEN gender = 'P' THEN 1 ELSE 0 END) as total_perempuan
+            ")
+            ->first();
 
-        $totalLaki = PpdbRegistration::where('gender', 'L')->count();
-        $totalPerempuan = PpdbRegistration::where('gender', 'P')->count();
+        $totalAll      = (int) $ppdbAgg->total_all;
+        $totalPending  = (int) $ppdbAgg->total_pending;
+        $totalApproved = (int) $ppdbAgg->total_approved;
+        $totalRejected = (int) $ppdbAgg->total_rejected;
+        $totalLaki     = (int) $ppdbAgg->total_laki;
+        $totalPerempuan= (int) $ppdbAgg->total_perempuan;
 
         return compact(
             'registrations',
@@ -217,17 +191,27 @@ class KepalaSekolahService
      */
     public function getMonitoringSistemData(): array
     {
+        // Ambil semua role sekaligus lewat satu query aggregate
+        $userRoleCounts = User::query()
+            ->selectRaw("
+                COUNT(*) as total,
+                SUM(CASE WHEN role = 'guru' THEN 1 ELSE 0 END) as guru,
+                SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) as admin,
+                SUM(CASE WHEN role IN ('kepala_sekolah','kepsek') THEN 1 ELSE 0 END) as kepsek
+            ")
+            ->first();
+
         $stats = [
-            'users_total' => User::count(),
-            'guru_count' => User::where('role', 'guru')->count(),
-            'admin_count' => User::where('role', 'admin')->count(),
-            'kepsek_count' => User::whereIn('role', ['kepala_sekolah', 'kepsek'])->count(),
-            'students_count' => Student::count(),
-            'videos_count' => EducationalVideo::count(),
-            'materials_count' => LearningMaterial::count(),
-            'ppdb_count' => PpdbRegistration::count(),
+            'users_total'         => (int) $userRoleCounts->total,
+            'guru_count'          => (int) $userRoleCounts->guru,
+            'admin_count'         => (int) $userRoleCounts->admin,
+            'kepsek_count'        => (int) $userRoleCounts->kepsek,
+            'students_count'      => Student::count(),
+            'videos_count'        => EducationalVideo::count(),
+            'materials_count'     => LearningMaterial::count(),
+            'ppdb_count'          => PpdbRegistration::count(),
             'announcements_count' => Announcement::count(),
-            'active_announcements' => Announcement::active()->count(),
+            'active_announcements'=> Announcement::active()->count(),
         ];
 
         $serverInfo = [

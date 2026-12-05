@@ -58,16 +58,17 @@ class TeacherPerformanceStats extends Component
     #[Computed]
     public function overallMetrics()
     {
-        $performances = TeacherPerformance::all();
+        // Ambil sekali, pakai ulang di statusDistribution lewat cache property
+        $performances = $this->allPerformances();
 
         return [
             'average_activity_score' => $performances->avg('activity_score') ?? 0,
-            'total_materials' => $performances->sum('materials_count'),
-            'total_videos' => $performances->sum('videos_count'),
-            'total_assignments' => $performances->sum('assignments_count'),
-            'active_teachers' => $performances->where('status', 'active')->count(),
-            'pending_teachers' => $performances->where('status', 'pending')->count(),
-            'inactive_teachers' => $performances->where('status', 'inactive')->count(),
+            'total_materials'        => $performances->sum('materials_count'),
+            'total_videos'           => $performances->sum('videos_count'),
+            'total_assignments'      => $performances->sum('assignments_count'),
+            'active_teachers'        => $performances->where('status', 'active')->count(),
+            'pending_teachers'       => $performances->where('status', 'pending')->count(),
+            'inactive_teachers'      => $performances->where('status', 'inactive')->count(),
         ];
     }
 
@@ -77,22 +78,27 @@ class TeacherPerformanceStats extends Component
     #[Computed]
     public function statusDistribution()
     {
-        $performances = TeacherPerformance::all();
+        $performances  = $this->allPerformances();
+        $totalCount    = max($performances->count(), 1);
+        $activeCount   = $performances->where('status', 'active')->count();
+        $pendingCount  = $performances->where('status', 'pending')->count();
+        $inactiveCount = $performances->where('status', 'inactive')->count();
 
         return [
-            'active' => [
-                'count' => $performances->where('status', 'active')->count(),
-                'percentage' => $performances->where('status', 'active')->count() / max($performances->count(), 1) * 100,
-            ],
-            'pending' => [
-                'count' => $performances->where('status', 'pending')->count(),
-                'percentage' => $performances->where('status', 'pending')->count() / max($performances->count(), 1) * 100,
-            ],
-            'inactive' => [
-                'count' => $performances->where('status', 'inactive')->count(),
-                'percentage' => $performances->where('status', 'inactive')->count() / max($performances->count(), 1) * 100,
-            ],
+            'active'   => ['count' => $activeCount,   'percentage' => $activeCount   / $totalCount * 100],
+            'pending'  => ['count' => $pendingCount,   'percentage' => $pendingCount  / $totalCount * 100],
+            'inactive' => ['count' => $inactiveCount,  'percentage' => $inactiveCount / $totalCount * 100],
         ];
+    }
+
+    /**
+     * Helper internal: load semua TeacherPerformance sekali per siklus render.
+     * Livewire #[Computed] di-cache per request sehingga tidak double query.
+     */
+    #[Computed]
+    protected function allPerformances()
+    {
+        return TeacherPerformance::all();
     }
 
     /**
