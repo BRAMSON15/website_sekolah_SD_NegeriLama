@@ -72,7 +72,7 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": []
+            "dont-discover": ["barryvdh/laravel-debugbar", "laravel/pail", "nunomaduro/collision"]
         }
     },
     "config": {
