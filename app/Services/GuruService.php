@@ -252,9 +252,6 @@ class GuruService
     }
 
     /* -------------------------------------------------------------
-     * 4. PENGUMUMAN GURU
-     * ------------------------------------------------------------- */
-    /* -------------------------------------------------------------
      * 5. KONTEN PEMBELAJARAN PUBLIK (dipakai HomeController & KepalaSekolahService)
      * ------------------------------------------------------------- */
 
@@ -327,24 +324,36 @@ class GuruService
      */
     private function countFilteredContent(?string $classLevel, string $search): array
     {
-        $applyFilters = function ($query) use ($classLevel, $search) {
-            if ($classLevel && $classLevel !== 'Semua Kelas') {
-                $query->where('class_level', $classLevel);
-            }
-            if ($search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('title', 'like', "%{$search}%")
-                      ->orWhere('subject', 'like', "%{$search}%")
-                      ->orWhere('description', 'like', "%{$search}%");
-                });
-            }
-        };
+        $videoQuery = EducationalVideo::query();
+        $materialQuery = LearningMaterial::query();
+
+        if ($classLevel && $classLevel !== 'Semua Kelas') {
+            $videoQuery->where('class_level', $classLevel);
+            $materialQuery->where('class_level', $classLevel);
+        }
+
+        if ($search) {
+            $videoQuery->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('subject', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+            $materialQuery->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('subject', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
 
         return [
-            EducationalVideo::where($applyFilters)->count(),
-            LearningMaterial::where($applyFilters)->count(),
+            $videoQuery->count(),
+            $materialQuery->count(),
         ];
     }
+
+    /* -------------------------------------------------------------
+     * 4. PENGUMUMAN GURU
+     * ------------------------------------------------------------- */
 
     public function getPengumuman(int $perPage = 10)
     {
