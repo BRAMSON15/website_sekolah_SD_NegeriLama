@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Announcement;
+use App\Models\EducationalVideo;
 use App\Models\Feature;
+use App\Models\LearningMaterial;
 use App\Models\User;
 use App\Services\GuruService;
 use App\Services\WebsiteContentService;
