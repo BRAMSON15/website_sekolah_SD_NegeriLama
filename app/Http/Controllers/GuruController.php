@@ -26,6 +26,7 @@ class GuruController extends Controller
      * ------------------------------------------------------------- */
     public function dashboard()
     {
+        $this->ensureGuru();
         $settings = $this->websiteService->getSettings();
         $user = Auth::user();
         $dashboardData = $this->guruService->getDashboardData($user);
@@ -38,16 +39,19 @@ class GuruController extends Controller
      * ------------------------------------------------------------- */
     public function materi(Request $request)
     {
+        $this->ensureGuru();
         $settings = $this->websiteService->getSettings();
         $user = Auth::user();
-        $materials = $this->guruService->getMaterials($request);
-       $classOptions = $this->guruService->getClassOptions($user->id);
+        $materials = $this->guruService->getMaterials($request, $user->id);
+        $totalMaterials = LearningMaterial::where('user_id', $user->id)->count();
+        $classOptions = $this->guruService->getClassOptions($user->id);
 
-        return view('guru.materi', compact('settings', 'user', 'materials', 'classOptions'));
+        return view('guru.materi', compact('settings', 'user', 'materials', 'totalMaterials', 'classOptions'));
     }
 
     public function storeMateri(Request $request)
     {
+        $this->ensureGuru();
         $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:200'],
@@ -65,11 +69,14 @@ class GuruController extends Controller
 
     public function downloadMateri(LearningMaterial $material)
     {
+        $this->ensureMaterialOwner($material);
+
         return $this->guruService->downloadMaterial($material);
     }
 
     public function destroyMateri(LearningMaterial $material)
     {
+        $this->ensureMaterialOwner($material);
         $this->guruService->deleteMaterial($material);
 
         return redirect()->route('guru.materi')->with('success', 'Materi pembelajaran berhasil dihapus.');
@@ -135,9 +142,9 @@ class GuruController extends Controller
             $classroom->update($data);
             if ($oldName !== $data['name']) {
                 Student::where('class_name', $oldName)->update(['class_name' => $data['name']]);
-                LearningMaterial::where('class_level', $oldName)->update(['class_level' => $data['name']]);
-                EducationalVideo::where('class_level', $oldName)->update(['class_level' => $data['name']]);
-                Assignment::where('class_level', $oldName)->update(['class_level' => $data['name']]);
+                LearningMaterial::where('user_id', Auth::id())->where('class_level', $oldName)->update(['class_level' => $data['name']]);
+                EducationalVideo::where('user_id', Auth::id())->where('class_level', $oldName)->update(['class_level' => $data['name']]);
+                Assignment::where('user_id', Auth::id())->where('class_level', $oldName)->update(['class_level' => $data['name']]);
             }
         });
 
@@ -161,16 +168,18 @@ class GuruController extends Controller
      * ------------------------------------------------------------- */
     public function video(Request $request)
     {
+        $this->ensureGuru();
         $settings = $this->websiteService->getSettings();
         $user = Auth::user();
-        $videoData = $this->guruService->getVideoGallery($request);
-        $videoData['classOptions'] = $this->guruService->getClassOptions(Auth::id());
+        $videoData = $this->guruService->getVideoGallery($request, $user->id);
+        $videoData['classOptions'] = $this->guruService->getClassOptions($user->id);
 
         return view('guru.video', array_merge(['settings' => $settings, 'user' => $user], $videoData));
     }
 
     public function storeVideo(Request $request)
     {
+        $this->ensureGuru();
         $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:200'],
@@ -191,6 +200,7 @@ class GuruController extends Controller
 
     public function updateVideo(Request $request, EducationalVideo $video)
     {
+        $this->ensureVideoOwner($video);
         $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:200'],
@@ -211,6 +221,7 @@ class GuruController extends Controller
 
     public function destroyVideo(EducationalVideo $video)
     {
+        $this->ensureVideoOwner($video);
         $title = $video->title;
         $this->guruService->deleteVideo($video);
 
@@ -222,6 +233,7 @@ class GuruController extends Controller
      * ------------------------------------------------------------- */
     public function pengumuman()
     {
+        $this->ensureGuru();
         $settings = $this->websiteService->getSettings();
         $user = Auth::user();
         $announcements = $this->guruService->getPengumuman(10);
@@ -238,5 +250,17 @@ class GuruController extends Controller
     {
         $this->ensureGuru();
         abort_unless($classroom->teacher_id === Auth::id(), 404);
+    }
+
+    private function ensureMaterialOwner(LearningMaterial $material): void
+    {
+        $this->ensureGuru();
+        abort_unless((int) $material->user_id === (int) Auth::id(), 403);
+    }
+
+    private function ensureVideoOwner(EducationalVideo $video): void
+    {
+        $this->ensureGuru();
+        abort_unless((int) $video->user_id === (int) Auth::id(), 403);
     }
 }

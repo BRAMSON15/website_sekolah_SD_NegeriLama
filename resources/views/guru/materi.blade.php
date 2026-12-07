@@ -53,7 +53,7 @@
     @endphp
     <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; @media (max-width: 576px) { gap: 4px; width: 100%; }">
         <a href="{{ route('guru.materi') }}" style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none; {{ empty($currClass) ? 'background: #2875dc; color: #fff;' : 'background: #f1f5fa; color: #475569;' }} @media (max-width: 576px) { font-size: 11px; padding: 6px 10px; }">
-            Semua ({{ \App\Models\LearningMaterial::count() }})
+            Semua ({{ $totalMaterials ?? $materials->count() }})
         </a>
         @foreach($classOptions as $classOption)
         <a href="{{ route('guru.materi', ['class' => $classOption]) }}" style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; text-decoration: none; {{ $currClass === $classOption ? 'background: #2875dc; color: #fff;' : 'background: #f1f5fa; color: #475569;' }} @media (max-width: 576px) { font-size: 11px; padding: 6px 10px; }">

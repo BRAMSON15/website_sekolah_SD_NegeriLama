@@ -30,13 +30,20 @@ class GuruService
 
         $stats = [
             'classes' => $classNames->count(),
-            'materials' => LearningMaterial::count(),
-            'videos' => EducationalVideo::count(),
+            'materials' => LearningMaterial::where('user_id', $user->id)->count(),
+            'videos' => EducationalVideo::where('user_id', $user->id)->count(),
             'announcements' => Announcement::active()->count(),
         ];
 
-        $featuredVideo = EducationalVideo::with('user')->latest()->first();
-        $recentMaterials = LearningMaterial::with('user')->latest()->take(3)->get();
+        $featuredVideo = EducationalVideo::with('user')
+            ->where('user_id', $user->id)
+            ->latest()
+            ->first();
+        $recentMaterials = LearningMaterial::with('user')
+            ->where('user_id', $user->id)
+            ->latest()
+            ->take(3)
+            ->get();
 
         $classesList = $classNames
             ->map(function ($name) use ($user, $studentCounts, $managedClasses) {
@@ -59,19 +66,20 @@ class GuruService
     /* -------------------------------------------------------------
      * 2. MATERI PEMBELAJARAN
      * ------------------------------------------------------------- */
-    public function getMaterials(Request $request)
+    public function getMaterials(Request $request, int $teacherId)
     {
-        $query = LearningMaterial::query();
+        $query = LearningMaterial::where('user_id', $teacherId);
 
         if ($request->filled('class')) {
             $query->where('class_level', $request->class);
         }
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('title', 'like', '%'.$request->search.'%')
-                    ->orWhere('subject', 'like', '%'.$request->search.'%')
-                    ->orWhere('description', 'like', '%'.$request->search.'%');
+            $search = trim((string) $request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('subject', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
             });
         }
 
@@ -144,9 +152,9 @@ class GuruService
     /* -------------------------------------------------------------
      * 3. VIDEO EDUKASI (YOUTUBE & GOOGLE DRIVE)
      * ------------------------------------------------------------- */
-    public function getVideoGallery(Request $request): array
+    public function getVideoGallery(Request $request, int $teacherId): array
     {
-        $query = EducationalVideo::query();
+        $query = EducationalVideo::where('user_id', $teacherId);
 
         if ($request->filled('search')) {
             $keyword = trim($request->get('search'));
@@ -168,18 +176,20 @@ class GuruService
         $videos = $query->latest()->get();
 
         $activeVideoId = $request->get('play');
-        $activeVideo = $videos->firstWhere('id', $activeVideoId) ?: ($videos->first() ?: EducationalVideo::latest()->first());
+        $matchedVideo = $activeVideoId ? $videos->firstWhere('id', (int) $activeVideoId) : null;
+        $activeVideo = $matchedVideo ?: $videos->first();
 
-        if ($activeVideo && $request->has('play')) {
-            $activeVideo->increment('views_count');
+        if ($matchedVideo && $request->has('play')) {
+            $matchedVideo->increment('views_count');
         }
 
-        // Gunakan aggregate SQL — tidak load seluruh tabel ke memori
+        // Gunakan aggregate SQL terisolasi per guru — tidak load seluruh tabel ke memori
+        $baseQuery = EducationalVideo::where('user_id', $teacherId);
         $stats = [
-            'total'        => EducationalVideo::count(),
-            'youtube'      => EducationalVideo::where('source_type', 'youtube')->count(),
-            'google_drive' => EducationalVideo::where('source_type', 'google_drive')->count(),
-            'views'        => EducationalVideo::sum('views_count'),
+            'total'        => (clone $baseQuery)->count(),
+            'youtube'      => (clone $baseQuery)->where('source_type', 'youtube')->count(),
+            'google_drive' => (clone $baseQuery)->where('source_type', 'google_drive')->count(),
+            'views'        => (int) (clone $baseQuery)->sum('views_count'),
         ];
 
         return compact('videos', 'activeVideo', 'stats');
