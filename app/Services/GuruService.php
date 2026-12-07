@@ -71,7 +71,7 @@ class GuruService
         $query = LearningMaterial::where('user_id', $teacherId);
 
         if ($request->filled('class')) {
-            $query->where('class_level', $request->class);
+            $query->where('class_level', trim((string) $request->class));
         }
 
         if ($request->filled('search')) {
@@ -86,11 +86,42 @@ class GuruService
         return $query->latest()->get();
     }
 
+    public function getMaterialClassCounts(int $teacherId): Collection
+    {
+        return LearningMaterial::where('user_id', $teacherId)
+            ->selectRaw('TRIM(class_level) as class_name, COUNT(*) as total')
+            ->groupBy('class_name')
+            ->pluck('total', 'class_name');
+    }
+
     public function getClassOptions(int $teacherId): Collection
     {
-        return Classroom::where('teacher_id', $teacherId)
+        $schoolClasses = Classroom::query()
             ->orderBy('name')
             ->pluck('name');
+
+        if ($schoolClasses->isEmpty()) {
+            $schoolClasses = collect(['Kelas 1', 'Kelas 2', 'Kelas 3', 'Kelas 4', 'Kelas 5', 'Kelas 6']);
+        }
+
+        $usedInMaterials = LearningMaterial::where('user_id', $teacherId)
+            ->whereNotNull('class_level')
+            ->distinct()
+            ->pluck('class_level');
+
+        $usedInVideos = EducationalVideo::where('user_id', $teacherId)
+            ->whereNotNull('class_level')
+            ->distinct()
+            ->pluck('class_level');
+
+        return $schoolClasses
+            ->merge($usedInMaterials)
+            ->merge($usedInVideos)
+            ->map(fn ($name) => trim((string) $name))
+            ->filter(fn ($name) => $name !== '' && strcasecmp($name, 'Semua Kelas') !== 0)
+            ->unique()
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     public function storeMaterial(array $data, $file, int $userId): LearningMaterial
@@ -118,7 +149,7 @@ class GuruService
             'user_id' => $userId,
             'title' => $data['title'],
             'subject' => $data['subject'],
-            'class_level' => $data['class_level'],
+            'class_level' => trim((string) $data['class_level']),
             'description' => $data['description'] ?? 'Materi pembelajaran mandiri peserta didik.',
             'file_path' => $filePath,
             'file_type' => $fileType,
@@ -165,8 +196,8 @@ class GuruService
             });
         }
 
-        if ($request->filled('class_level') && $request->get('class_level') !== 'Semua Kelas') {
-            $query->where('class_level', $request->get('class_level'));
+        if ($request->filled('class_level')) {
+            $query->where('class_level', trim((string) $request->get('class_level')));
         }
 
         if ($request->filled('source_type') && in_array($request->get('source_type'), ['youtube', 'google_drive'])) {
@@ -192,7 +223,12 @@ class GuruService
             'views'        => (int) (clone $baseQuery)->sum('views_count'),
         ];
 
-        return compact('videos', 'activeVideo', 'stats');
+        $classCounts = (clone $baseQuery)
+            ->selectRaw('TRIM(class_level) as class_name, COUNT(*) as total')
+            ->groupBy('class_name')
+            ->pluck('total', 'class_name');
+
+        return compact('videos', 'activeVideo', 'stats', 'classCounts');
     }
 
     public function sanitizeVideoUrl(string $url): string
@@ -227,7 +263,7 @@ class GuruService
             'user_id' => $userId,
             'title' => $data['title'],
             'subject' => $data['subject'],
-            'class_level' => $data['class_level'],
+            'class_level' => trim((string) $data['class_level']),
             'source_type' => $sourceType,
             'video_url' => $rawUrl,
             'youtube_url' => $rawUrl,
@@ -245,7 +281,7 @@ class GuruService
         $video->update([
             'title' => $data['title'],
             'subject' => $data['subject'],
-            'class_level' => $data['class_level'],
+            'class_level' => trim((string) $data['class_level']),
             'source_type' => $sourceType,
             'video_url' => $rawUrl,
             'youtube_url' => $rawUrl,

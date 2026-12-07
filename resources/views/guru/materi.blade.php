@@ -49,17 +49,25 @@
 <!-- ACTIONS BAR -->
 <div class="section-card" style="margin-bottom: 18px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; @media (max-width: 576px) { padding: 10px 12px; gap: 8px; flex-direction: column; align-items: flex-start; }">
     @php
-        $currClass = request('class', '');
+        $currClass = trim((string) request('class', ''));
+        $currSearch = trim((string) request('search', ''));
+        $countsMap = $classCounts ?? collect();
     @endphp
     <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; @media (max-width: 576px) { gap: 4px; width: 100%; }">
-        <a href="{{ route('guru.materi') }}" style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none; {{ empty($currClass) ? 'background: #2875dc; color: #fff;' : 'background: #f1f5fa; color: #475569;' }} @media (max-width: 576px) { font-size: 11px; padding: 6px 10px; }">
+        <a href="{{ route('guru.materi', array_filter(['search' => $currSearch])) }}" style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none; {{ empty($currClass) ? 'background: #2875dc; color: #fff;' : 'background: #f1f5fa; color: #475569;' }} @media (max-width: 576px) { font-size: 11px; padding: 6px 10px; }">
             Semua ({{ $totalMaterials ?? $materials->count() }})
         </a>
         @foreach($classOptions as $classOption)
-        <a href="{{ route('guru.materi', ['class' => $classOption]) }}" style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; text-decoration: none; {{ $currClass === $classOption ? 'background: #2875dc; color: #fff;' : 'background: #f1f5fa; color: #475569;' }} @media (max-width: 576px) { font-size: 11px; padding: 6px 10px; }">
-            {{ $classOption }}
+        @php $clsCount = (int) ($countsMap[$classOption] ?? 0); @endphp
+        <a href="{{ route('guru.materi', array_filter(['class' => $classOption, 'search' => $currSearch])) }}" style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; text-decoration: none; {{ $currClass === $classOption ? 'background: #2875dc; color: #fff;' : 'background: #f1f5fa; color: #475569;' }} @media (max-width: 576px) { font-size: 11px; padding: 6px 10px; }">
+            {{ $classOption }}@if($clsCount > 0) ({{ $clsCount }})@endif
         </a>
         @endforeach
+        @if(((int) ($countsMap['Semua Kelas'] ?? 0)) > 0 || $currClass === 'Semua Kelas')
+        <a href="{{ route('guru.materi', array_filter(['class' => 'Semua Kelas', 'search' => $currSearch])) }}" style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; text-decoration: none; {{ $currClass === 'Semua Kelas' ? 'background: #2875dc; color: #fff;' : 'background: #f1f5fa; color: #475569;' }} @media (max-width: 576px) { font-size: 11px; padding: 6px 10px; }">
+            Semua Kelas ({{ (int) ($countsMap['Semua Kelas'] ?? 0) }})
+        </a>
+        @endif
     </div>
 
     <div style="display: flex; align-items: center; gap: 8px; @media (max-width: 576px) { width: 100%; gap: 6px; }">
@@ -68,7 +76,10 @@
                 <input type="hidden" name="class" value="{{ $currClass }}">
             @endif
             <i class="fa-solid fa-magnifying-glass" style="color: var(--muted); margin-right: 6px; font-size: 0.8rem;"></i>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari materi..." style="border: none; background: transparent; outline: none; font-size: 0.82rem; width: 120px; color: var(--text); @media (max-width: 576px) { font-size: 0.8rem; width: auto; flex: 1; }">
+            <input type="text" name="search" value="{{ $currSearch }}" placeholder="Cari materi..." style="border: none; background: transparent; outline: none; font-size: 0.82rem; width: 130px; color: var(--text); @media (max-width: 576px) { font-size: 0.8rem; width: auto; flex: 1; }">
+            @if($currSearch || $currClass)
+                <a href="{{ route('guru.materi') }}" title="Reset filter" style="color: #94a3b8; margin-left: 6px; font-size: 0.8rem;"><i class="fa-solid fa-xmark"></i></a>
+            @endif
         </form>
 
         <button type="button" onclick="openModalMateri()" style="background: #16a34a; color: white; border: none; padding: 8px 14px; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(22, 163, 74, 0.2); @media (max-width: 576px) { font-size: 11px; padding: 7px 10px; gap: 4px; }">
@@ -143,6 +154,9 @@
 
         <form action="{{ route('guru.materi.store') }}" method="POST" enctype="multipart/form-data" class="modal-body-scroll" style="@media (max-width: 576px) { padding: 12px; }">
             @csrf
+            @if($currClass)
+                <input type="hidden" name="active_class_filter" value="{{ $currClass }}">
+            @endif
             <div style="margin-bottom: 12px;">
                 <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 5px; @media (max-width: 576px) { font-size: 0.78rem; }">Judul Materi / Modul *</label>
                 <input type="text" name="title" required placeholder="Contoh: Modul Matematika Pecahan" style="width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.88rem; outline: none; box-sizing: border-box; @media (max-width: 576px) { font-size: 0.85rem; padding: 8px 10px; }">
@@ -155,12 +169,14 @@
                 </div>
                 <div style="@media (max-width: 576px) { width: 100%; }">
                     <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 5px; @media (max-width: 576px) { font-size: 0.78rem; }">Tingkat Kelas *</label>
+                    @php
+                        $selectedUploadClass = old('class_level', $currClass ?: $classOptions->first());
+                    @endphp
                     <select name="class_level" required style="width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.88rem; outline: none; background: #fff; box-sizing: border-box; @media (max-width: 576px) { font-size: 0.85rem; padding: 8px 10px; }">
-                        @forelse($classOptions as $classOption)
-                        <option value="{{ $classOption }}" {{ old('class_level', $classOptions->first()) === $classOption ? 'selected' : '' }}>{{ $classOption }}</option>
-                        @empty
-                        <option value="" selected disabled>Buat kelas terlebih dahulu</option>
-                        @endforelse
+                        @foreach($classOptions as $classOption)
+                        <option value="{{ $classOption }}" {{ $selectedUploadClass === $classOption ? 'selected' : '' }}>{{ $classOption }}</option>
+                        @endforeach
+                        <option value="Semua Kelas" {{ $selectedUploadClass === 'Semua Kelas' ? 'selected' : '' }}>Semua Kelas</option>
                     </select>
                 </div>
             </div>

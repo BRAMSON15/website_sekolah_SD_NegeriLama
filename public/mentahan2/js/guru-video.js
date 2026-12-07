@@ -69,7 +69,20 @@ function openEditModal(video) {
   // Populate fields
   document.getElementById('edit_title').value = video.title || '';
   document.getElementById('edit_subject').value = video.subject || '';
-  document.getElementById('edit_class_level').value = video.class_level || '';
+  const classSelect = document.getElementById('edit_class_level');
+  const videoClass = (video.class_level || '').trim();
+  if (classSelect && videoClass) {
+    const hasOption = Array.from(classSelect.options).some(opt => opt.value === videoClass);
+    if (!hasOption) {
+      const opt = document.createElement('option');
+      opt.value = videoClass;
+      opt.textContent = videoClass;
+      classSelect.appendChild(opt);
+    }
+    classSelect.value = videoClass;
+  } else if (classSelect) {
+    classSelect.value = '';
+  }
   document.getElementById('edit_duration').value = video.duration || '';
   document.getElementById('edit_description').value = video.description || '';
 

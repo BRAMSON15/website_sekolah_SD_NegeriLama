@@ -44,15 +44,17 @@ class GuruController extends Controller
         $user = Auth::user();
         $materials = $this->guruService->getMaterials($request, $user->id);
         $totalMaterials = LearningMaterial::where('user_id', $user->id)->count();
+        $classCounts = $this->guruService->getMaterialClassCounts($user->id);
         $classOptions = $this->guruService->getClassOptions($user->id);
 
-        return view('guru.materi', compact('settings', 'user', 'materials', 'totalMaterials', 'classOptions'));
+        return view('guru.materi', compact('settings', 'user', 'materials', 'totalMaterials', 'classCounts', 'classOptions'));
     }
 
     public function storeMateri(Request $request)
     {
         $this->ensureGuru();
-        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
+        $request->merge(['class_level' => trim((string) $request->input('class_level'))]);
+        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->unique()->all();
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:200'],
             'subject'     => ['required', 'string', 'max:100'],
@@ -64,7 +66,11 @@ class GuruController extends Controller
 
         $this->guruService->storeMaterial($validated, $request->file('materi_file'), Auth::id());
 
-        return redirect()->route('guru.materi')->with('success', 'Materi pembelajaran berhasil diunggah!');
+        $routeParams = $request->filled('active_class_filter')
+            ? ['class' => $validated['class_level']]
+            : [];
+
+        return redirect()->route('guru.materi', $routeParams)->with('success', 'Materi pembelajaran berhasil diunggah!');
     }
 
     public function downloadMateri(LearningMaterial $material)
@@ -180,7 +186,8 @@ class GuruController extends Controller
     public function storeVideo(Request $request)
     {
         $this->ensureGuru();
-        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
+        $request->merge(['class_level' => trim((string) $request->input('class_level'))]);
+        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->unique()->all();
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:200'],
             'subject'     => ['required', 'string', 'max:100'],
@@ -201,7 +208,8 @@ class GuruController extends Controller
     public function updateVideo(Request $request, EducationalVideo $video)
     {
         $this->ensureVideoOwner($video);
-        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->all();
+        $request->merge(['class_level' => trim((string) $request->input('class_level'))]);
+        $validClasses = $this->guruService->getClassOptions(Auth::id())->push('Semua Kelas')->unique()->all();
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:200'],
             'subject'     => ['required', 'string', 'max:100'],

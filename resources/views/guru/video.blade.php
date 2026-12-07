@@ -109,12 +109,19 @@
             </div>
 
             <!-- Class filter -->
-            <div style="min-width: 130px;">
+            <div style="min-width: 150px;">
+                @php
+                    $videoClassCounts = $classCounts ?? collect();
+                @endphp
                 <select name="class_level" onchange="this.form.submit()" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; background: #fff; cursor: pointer;">
-                    <option value="">Semua Kelas</option>
+                    <option value="">Semua Kelas ({{ $stats['total'] ?? count($videos) }})</option>
                     @foreach($classOptions as $classOption)
-                    <option value="{{ $classOption }}" {{ request('class_level') === $classOption ? 'selected' : '' }}>{{ $classOption }}</option>
+                    @php $vCount = (int) ($videoClassCounts[$classOption] ?? 0); @endphp
+                    <option value="{{ $classOption }}" {{ request('class_level') === $classOption ? 'selected' : '' }}>{{ $classOption }}@if($vCount > 0) ({{ $vCount }})@endif</option>
                     @endforeach
+                    @if(((int) ($videoClassCounts['Semua Kelas'] ?? 0)) > 0 || request('class_level') === 'Semua Kelas')
+                    <option value="Semua Kelas" {{ request('class_level') === 'Semua Kelas' ? 'selected' : '' }}>Khusus: Semua Kelas ({{ (int) ($videoClassCounts['Semua Kelas'] ?? 0) }})</option>
+                    @endif
                 </select>
             </div>
 
@@ -486,12 +493,14 @@
                 </div>
                 <div>
                     <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #334155; margin-bottom: 6px;">Tingkat Kelas *</label>
+                    @php
+                        $selectedVideoClass = old('class_level', request('class_level') ?: $classOptions->first());
+                    @endphp
                     <select name="class_level" required style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; outline: none; background: #fff; box-sizing: border-box; cursor: pointer;">
-                        @forelse($classOptions as $classOption)
-                        <option value="{{ $classOption }}" {{ old('class_level', $classOptions->first()) === $classOption ? 'selected' : '' }}>{{ $classOption }}</option>
-                        @empty
-                        <option value="" selected disabled>Buat kelas terlebih dahulu</option>
-                        @endforelse
+                        @foreach($classOptions as $classOption)
+                        <option value="{{ $classOption }}" {{ $selectedVideoClass === $classOption ? 'selected' : '' }}>{{ $classOption }}</option>
+                        @endforeach
+                        <option value="Semua Kelas" {{ $selectedVideoClass === 'Semua Kelas' ? 'selected' : '' }}>Semua Kelas</option>
                     </select>
                 </div>
             </div>
@@ -612,9 +621,7 @@
                         @foreach($classOptions as $classOption)
                         <option value="{{ $classOption }}">{{ $classOption }}</option>
                         @endforeach
-                        @if($classOptions->isEmpty())
-                        <option value="" selected disabled>Buat kelas terlebih dahulu</option>
-                        @endif
+                        <option value="Semua Kelas">Semua Kelas</option>
                     </select>
                 </div>
             </div>

@@ -30,13 +30,8 @@ class SiswaService
         $classLevel = $studentProfile?->class_name;
         $search = trim($request->get('search', ''));
 
-        // Hitung grade SQL-compatible: 'semua kelas' selalu visible, atau cocokkan class_level
-        $gradeCondition = function ($q) use ($studentGrade) {
-            $q->whereRaw("LOWER(TRIM(class_level)) = 'semua kelas'")
-              ->orWhereRaw("REGEXP_REPLACE(UPPER(class_level), '^(?:KELAS\\s*)?(VI|IV|V|III|II|I|[1-6]).*', '\\1') = ?", [
-                  $this->gradeToRoman($studentGrade),
-              ]);
-        };
+        // Filter kelas secara akurat untuk format angka ('Kelas 4', 'Kelas 4A'), Romawi ('Kelas IV'), atau 'Semua Kelas'
+        $gradeFilter = fn ($item): bool => $this->matchesStudentGrade($item->class_level, $studentGrade);
 
         // --- Video query ---
         $videoQuery = EducationalVideo::with('user');
@@ -47,12 +42,9 @@ class SiswaService
                   ->orWhere('description', 'like', "%{$search}%");
             });
         }
-        if ($studentGrade) {
-            $videoQuery->where($gradeCondition);
-        }
         $videos = ($tab === 'materi' || ! $studentGrade)
             ? collect()
-            : $videoQuery->latest()->get();
+            : $videoQuery->latest()->get()->filter($gradeFilter)->values();
 
         // --- Material query ---
         $materialQuery = LearningMaterial::with('user');
@@ -63,19 +55,15 @@ class SiswaService
                   ->orWhere('description', 'like', "%{$search}%");
             });
         }
-        if ($studentGrade) {
-            $materialQuery->where($gradeCondition);
-        }
         $materials = ($tab === 'video' || ! $studentGrade)
             ? collect()
-            : $materialQuery->latest()->get();
+            : $materialQuery->latest()->get()->filter($gradeFilter)->values();
 
-        // Count pakai aggregate SQL — tidak load semua baris
         $totalVideoCount = $studentGrade
-            ? EducationalVideo::where($gradeCondition)->count()
+            ? EducationalVideo::select('id', 'class_level')->get()->filter($gradeFilter)->count()
             : 0;
         $totalMaterialCount = $studentGrade
-            ? LearningMaterial::where($gradeCondition)->count()
+            ? LearningMaterial::select('id', 'class_level')->get()->filter($gradeFilter)->count()
             : 0;
         $totalCombinedCount = $totalVideoCount + $totalMaterialCount;
         $availableClasses = $classLevel ? [$classLevel] : [];
@@ -106,20 +94,17 @@ class SiswaService
         );
     }
 
-    /**
-     * Konversi angka kelas ke angka Romawi untuk dicocokkan dengan class_level di DB.
-     */
-    private function gradeToRoman(int $grade): string
+    private function matchesStudentGrade(?string $classLevel, ?int $studentGrade): bool
     {
-        return match ($grade) {
-            1 => 'I',
-            2 => 'II',
-            3 => 'III',
-            4 => 'IV',
-            5 => 'V',
-            6 => 'VI',
-            default => (string) $grade,
-        };
+        if (! $studentGrade || ! $classLevel) {
+            return false;
+        }
+
+        if (strtolower(trim($classLevel)) === 'semua kelas') {
+            return true;
+        }
+
+        return $this->classGradeNumber($classLevel) === $studentGrade;
     }
 
     private function classGradeNumber(?string $className): ?int
