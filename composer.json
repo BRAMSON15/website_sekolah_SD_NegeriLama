@@ -3,7 +3,10 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.3",
@@ -72,7 +75,11 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": ["barryvdh/laravel-debugbar", "laravel/pail", "nunomaduro/collision"]
+            "dont-discover": [
+                "barryvdh/laravel-debugbar",
+                "laravel/pail",
+                "nunomaduro/collision"
+            ]
         }
     },
     "config": {
