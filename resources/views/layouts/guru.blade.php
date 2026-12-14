@@ -139,10 +139,50 @@
             </div>
 
             <div class="top-right">
+                <div class="notification" id="teacherNotification">
+                    <button type="button" class="notification-button" id="notificationButton" aria-label="Buka notifikasi" aria-expanded="false" aria-controls="notificationDropdown">
+                        <i class="fa-regular fa-bell"></i>
+                        @if($teacherNotificationCount > 0)
+                            <span id="notificationBadge">{{ $teacherNotificationCount }}</span>
+                        @else
+                            <span id="notificationBadge" hidden>0</span>
+                        @endif
+                    </button>
 
-                <div class="notification">
-                    <i class="fa-regular fa-bell"></i>
-                    <span>3</span>
+                    <div class="notification-dropdown" id="notificationDropdown" role="dialog" aria-label="Notifikasi">
+                        <div class="notification-header">
+                            <strong>Notifikasi</strong>
+                            @if($teacherNotificationCount > 0)
+                                <button type="button" id="markNotificationsRead">Tandai dibaca</button>
+                            @endif
+                        </div>
+
+                        <div class="notification-list">
+                            @forelse($teacherNotifications as $announcement)
+                                <a href="{{ route('pengumuman.show', $announcement->slug) }}" class="notification-item" data-notification-id="{{ $announcement->id }}" target="_blank">
+                                    <span class="notification-icon">
+                                        <i class="fa-solid fa-bullhorn"></i>
+                                    </span>
+                                    <span class="notification-copy">
+                                        <strong>{{ $announcement->title }}</strong>
+                                        <small>
+                                            {{ $announcement->published_at ? $announcement->published_at->locale('id')->translatedFormat('d M Y') : 'Pengumuman baru' }}
+                                        </small>
+                                    </span>
+                                </a>
+                            @empty
+                                <div class="notification-empty">
+                                    <i class="fa-regular fa-bell-slash"></i>
+                                    <span>Belum ada notifikasi</span>
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <a href="{{ route('guru.pengumuman') }}" class="notification-footer">
+                            Lihat semua pengumuman
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
                 </div>
 
                 <div class="guru-profile">
@@ -183,6 +223,99 @@
   <script src="{{ asset('mentahan2/js/sidebar-guru.js') }}?v={{ filemtime(public_path('mentahan2/js/sidebar-guru.js')) ?: time() }}"></script>
 
 <script>
+  // Notifikasi pengumuman guru
+  (function () {
+    var notification = document.getElementById('teacherNotification');
+    var button = document.getElementById('notificationButton');
+    var dropdown = document.getElementById('notificationDropdown');
+    var badge = document.getElementById('notificationBadge');
+    var markReadButton = document.getElementById('markNotificationsRead');
+    var items = Array.prototype.slice.call(document.querySelectorAll('.notification-item'));
+    var storageKey = 'sd_guru_read_notifications';
+
+    function getReadIds() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveReadIds(ids) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(ids));
+      } catch (e) {}
+    }
+
+    function updateBadge() {
+      var readIds = getReadIds();
+      var unreadCount = items.filter(function (item) {
+        var id = String(item.dataset.notificationId);
+        return readIds.indexOf(id) === -1;
+      }).length;
+
+      badge.textContent = unreadCount;
+      badge.hidden = unreadCount === 0;
+    }
+
+    function setOpen(open) {
+      notification.classList.toggle('open', open);
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    items.forEach(function (item) {
+      var id = String(item.dataset.notificationId);
+      if (getReadIds().indexOf(id) !== -1) {
+        item.classList.add('read');
+      }
+
+      item.addEventListener('click', function () {
+        var readIds = getReadIds();
+        if (readIds.indexOf(id) === -1) {
+          readIds.push(id);
+          saveReadIds(readIds);
+        }
+        item.classList.add('read');
+        updateBadge();
+      });
+    });
+
+    if (markReadButton) {
+      markReadButton.addEventListener('click', function () {
+        var readIds = items.map(function (item) {
+          return String(item.dataset.notificationId);
+        });
+        saveReadIds(readIds);
+        items.forEach(function (item) {
+          item.classList.add('read');
+        });
+        updateBadge();
+      });
+    }
+
+    button.addEventListener('click', function (event) {
+      event.stopPropagation();
+      setOpen(!notification.classList.contains('open'));
+    });
+
+    dropdown.addEventListener('click', function (event) {
+      event.stopPropagation();
+    });
+
+    document.addEventListener('click', function () {
+      setOpen(false);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        button.focus();
+      }
+    });
+
+    updateBadge();
+  })();
+
   // Sembunyikan card download jika dibuka via Electron/desktop app
   (function () {
     var isElectron = (typeof window !== 'undefined' && window.process && window.process.type === 'renderer') ||
