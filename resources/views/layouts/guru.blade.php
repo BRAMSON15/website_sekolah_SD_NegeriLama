@@ -132,10 +132,21 @@
                     <i class="fa-solid fa-bars"></i>
                 </button>
 
-                <div class="search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" placeholder="Cari kelas, materi, atau video...">
-                </div>
+                @php
+                    $topbarSearchAction = request()->routeIs('guru.kelas.*')
+                        ? route('guru.kelas.index')
+                        : (request()->routeIs('guru.materi*')
+                            ? route('guru.materi')
+                            : (request()->routeIs('guru.video*')
+                                ? route('guru.video')
+                                : route('guru.materi')));
+                @endphp
+                <form class="search" action="{{ $topbarSearchAction }}" method="GET" role="search">
+                    <button type="submit" aria-label="Cari" title="Cari">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari kelas, materi, atau video..." autocomplete="off">
+                </form>
             </div>
 
             <div class="top-right">

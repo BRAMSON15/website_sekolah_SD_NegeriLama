@@ -88,14 +88,23 @@ class GuruController extends Controller
         return redirect()->route('guru.materi')->with('success', 'Materi pembelajaran berhasil dihapus.');
     }
 
-    public function kelas()
+    public function kelas(Request $request)
     {
         $this->ensureGuru();
         $settings = $this->websiteService->getSettings();
-        $classrooms = Classroom::where('teacher_id', Auth::id())
-            ->withCount('students')
-            ->orderBy('name')
-            ->get();
+        $query = Classroom::where('teacher_id', Auth::id())
+            ->withCount('students');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('room', 'like', '%' . $search . '%')
+                    ->orWhere('description', 'like', '%' . $search . '%');
+            });
+        }
+
+        $classrooms = $query->orderBy('name')->get();
 
         return view('guru.kelas.index', compact('settings', 'classrooms'));
     }

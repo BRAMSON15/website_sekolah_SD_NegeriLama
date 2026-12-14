@@ -5119,6 +5119,19 @@ body:has(.login-page-wrap) {
 
     .search i { margin-right: 14px; }
 
+    .search button {
+        display: flex;
+        align-items: center;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .search button i {
+        margin: 0 14px 0 0;
+    }
+
     .search input {
         @apply w-full;
         border: none;
