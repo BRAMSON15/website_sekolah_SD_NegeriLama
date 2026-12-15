@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use App\Services\KepalaSekolahService;
 use App\Services\WebsiteContentService;
 
@@ -24,6 +26,58 @@ class KepalaSekolahController extends Controller
         $dashboardData = $this->kepalaSekolahService->getDashboardData($user);
 
         return view('kepsek.dashboard', array_merge(['settings' => $settings], $dashboardData));
+    }
+
+    /**
+     * Profil akun Kepala Sekolah.
+     */
+    public function profile()
+    {
+        $settings = $this->websiteService->getSettings();
+
+        return view('kepsek.profile', [
+            'settings' => $settings,
+            'user' => Auth::user(),
+        ]);
+    }
+
+    /**
+     * Perbarui profil akun Kepala Sekolah.
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nip' => ['nullable', 'string', 'max:50', 'unique:users,nip,' . $user->id],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'current_password' => ['nullable', 'current_password:web'],
+            'password' => ['nullable', 'confirmed', Password::defaults()],
+        ], [
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak sesuai.',
+        ]);
+
+        if ($request->filled('password') && ! $request->filled('current_password')) {
+            return back()
+                ->withErrors(['current_password' => 'Masukkan kata sandi saat ini untuk mengubah kata sandi.'])
+                ->withInput();
+        }
+
+        $user->name = $validated['name'];
+        $user->nip = $validated['nip'] ?: null;
+        $user->email = $validated['email'];
+
+        if ($request->filled('password')) {
+            $user->password = Hash::make($validated['password']);
+        }
+
+        $user->save();
+
+        return redirect()
+            ->route('kepsek.profile')
+            ->with('success', 'Profil akun Kepala Sekolah berhasil diperbarui.');
     }
 
     /**

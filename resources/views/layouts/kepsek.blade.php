@@ -49,6 +49,11 @@
         <span>Dashboard Eksekutif</span>
       </a>
 
+      <a href="{{ route('kepsek.profile') }}" class="kepsek-nav-link {{ request()->routeIs('kepsek.profile') ? 'active' : '' }}">
+        <i class="fa-solid fa-user-gear"></i>
+        <span>Profil Akun</span>
+      </a>
+
       <div class="nav-label">Supervisi Akademik</div>
 
       <a href="{{ route('kepsek.monitoring.guru') }}" class="kepsek-nav-link {{ request()->routeIs('kepsek.monitoring.guru') ? 'active' : '' }}">
@@ -75,7 +80,7 @@
     </nav>
 
     <div class="sidebar-footer">
-      <div class="principal-card-mini">
+      <a href="{{ route('kepsek.profile') }}" class="principal-card-mini" title="Kelola profil akun">
         <div class="avatar">
           <i class="fa-solid fa-user-tie"></i>
         </div>
@@ -83,7 +88,8 @@
           <div class="name">{{ Auth::user()->name }}</div>
           <div class="role">Kepala Sekolah</div>
         </div>
-      </div>
+        <i class="fa-solid fa-chevron-right" style="margin-left:auto;color:#94a3b8;font-size:.72rem;"></i>
+      </a>
     </div>
   </aside>
 

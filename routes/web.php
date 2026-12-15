@@ -46,6 +46,8 @@ Route::middleware('auth')->group(function () {
     // Kepala Sekolah Monitoring Routes (Kepala Sekolah & Admin)
     Route::middleware('role:kepala_sekolah,kepsek,admin')->group(function () {
         Route::get('/kepsek/dashboard', [KepalaSekolahController::class, 'dashboard'])->name('kepsek.dashboard');
+        Route::get('/kepsek/profil', [KepalaSekolahController::class, 'profile'])->name('kepsek.profile');
+        Route::put('/kepsek/profil', [KepalaSekolahController::class, 'updateProfile'])->name('kepsek.profile.update');
         Route::get('/kepsek/monitoring/guru', [KepalaSekolahController::class, 'monitoringGuru'])->name('kepsek.monitoring.guru');
         Route::get('/kepsek/monitoring/pembelajaran', [KepalaSekolahController::class, 'monitoringPembelajaran'])->name('kepsek.monitoring.pembelajaran');
         Route::get('/kepsek/monitoring/ppdb', [KepalaSekolahController::class, 'monitoringPpdb'])->name('kepsek.monitoring.ppdb');

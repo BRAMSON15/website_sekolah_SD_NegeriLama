@@ -2583,6 +2583,213 @@
         transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
+    .principal-card-mini {
+        text-decoration: none;
+    }
+
+    .profile-account-grid {
+        display: grid;
+        grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    .profile-account-summary {
+        text-align: center;
+    }
+
+    .profile-account-avatar {
+        display: grid;
+        place-items: center;
+        width: 82px;
+        height: 82px;
+        margin: 4px auto 14px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, #1d4ed8, #312e81);
+        color: #fff;
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: 1px;
+        box-shadow: 0 14px 28px -16px #1e3a8a;
+    }
+
+    .profile-account-summary h2 {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1.05rem;
+    }
+
+    .profile-account-summary > p {
+        margin: 6px 0 18px;
+        color: #64748b;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    .profile-account-details {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding-top: 15px;
+        border-top: 1px dashed #e2e8f0;
+        color: #475569;
+        font-size: .76rem;
+        text-align: left;
+        word-break: break-word;
+    }
+
+    .profile-account-details span {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .profile-account-details i {
+        width: 14px;
+        margin-top: 2px;
+        color: #2563eb;
+    }
+
+    .profile-account-form {
+        padding: 22px;
+    }
+
+    .profile-account-alert {
+        display: flex;
+        gap: 10px;
+        margin: 16px 0;
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-size: .78rem;
+    }
+
+    .profile-account-alert--error {
+        border: 1px solid #fecaca;
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .profile-account-alert ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
+    }
+
+    .profile-account-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 18px;
+    }
+
+    .profile-account-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .profile-account-field--full {
+        grid-column: 1 / -1;
+    }
+
+    .profile-account-field label {
+        color: #334155;
+        font-size: .78rem;
+        font-weight: 700;
+    }
+
+    .profile-account-field label span {
+        color: #dc2626;
+    }
+
+    .profile-account-field input {
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        background: #fff;
+        color: #0f172a;
+        font: inherit;
+        font-size: .82rem;
+        outline: none;
+        transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .profile-account-field input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+    }
+
+    .profile-account-field small {
+        color: #94a3b8;
+        font-size: .68rem;
+    }
+
+    .profile-account-divider {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+        color: #0f172a;
+        font-size: .84rem;
+        font-weight: 800;
+    }
+
+    .profile-account-divider small {
+        color: #94a3b8;
+        font-size: .68rem;
+        font-weight: 500;
+    }
+
+    .profile-account-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 22px;
+    }
+
+    .profile-account-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 9px 16px;
+        border: 0;
+        border-radius: 9px;
+        font: inherit;
+        font-size: .78rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .profile-account-button--primary {
+        background: #2563eb;
+        color: #fff;
+    }
+
+    .profile-account-button--secondary {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    @media (max-width: 768px) {
+        .profile-account-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-account-fields {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-account-field--full {
+            grid-column: auto;
+        }
+    }
+
     .kepsek-brand {
         @apply flex items-center gap-3 py-6 px-5;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
