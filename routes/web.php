@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminTeacherController;
 use App\Http\Controllers\AdminStudentController;
 use App\Http\Controllers\AdminWebsiteController;
+use App\Http\Controllers\AccountProfileController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GuruController;
 use App\Http\Controllers\HomeController;
@@ -83,6 +84,8 @@ Route::middleware('auth')->group(function () {
     // Guru Portal Routes (Guru Only)
     Route::middleware('role:guru')->group(function () {
         Route::get('/guru/dashboard', [GuruController::class, 'dashboard'])->name('guru.dashboard');
+        Route::get('/guru/profil', [AccountProfileController::class, 'show'])->name('guru.profile');
+        Route::put('/guru/profil', [AccountProfileController::class, 'update'])->name('guru.profile.update');
         Route::get('/guru/kelas', [GuruController::class, 'kelas'])->name('guru.kelas.index');
         Route::get('/guru/kelas/tambah', [GuruController::class, 'createKelas'])->name('guru.kelas.create');
         Route::post('/guru/kelas', [GuruController::class, 'storeKelas'])->name('guru.kelas.store');
@@ -108,6 +111,8 @@ Route::middleware('auth')->group(function () {
 
     // Admin Routes (Admin Only)
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/profil', [AccountProfileController::class, 'show'])->name('admin.profile');
+        Route::put('/admin/profil', [AccountProfileController::class, 'update'])->name('admin.profile.update');
         Route::get('/admin/informasi', [AuthController::class, 'information'])->name('admin.informasi');
         Route::get('/admin/ppdb', [PpdbController::class, 'index'])->name('admin.ppdb.index');
         Route::get('/admin/ppdb/export/pdf', [PpdbController::class, 'exportPdf'])->name('admin.ppdb.export.pdf');

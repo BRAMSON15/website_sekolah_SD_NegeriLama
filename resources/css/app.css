@@ -2669,6 +2669,12 @@
         color: #991b1b;
     }
 
+    .profile-account-alert--success {
+        border: 1px solid #a7f3d0;
+        background: #ecfdf5;
+        color: #047857;
+    }
+
     .profile-account-alert ul {
         margin: 4px 0 0;
         padding-left: 18px;

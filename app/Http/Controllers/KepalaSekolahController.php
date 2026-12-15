@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 use App\Services\KepalaSekolahService;
 use App\Services\WebsiteContentService;
@@ -65,15 +66,23 @@ class KepalaSekolahController extends Controller
                 ->withInput();
         }
 
-        $user->name = $validated['name'];
-        $user->nip = $validated['nip'] ?: null;
-        $user->email = $validated['email'];
+        DB::transaction(function () use ($request, $validated, $user): void {
+            $user->name = $validated['name'];
+            $user->nip = $validated['nip'] ?: null;
+            $user->email = $validated['email'];
 
-        if ($request->filled('password')) {
-            $user->password = Hash::make($validated['password']);
-        }
+            if ($request->filled('password')) {
+                $user->password = Hash::make($validated['password']);
+            }
 
-        $user->save();
+            $user->save();
+
+            if (in_array($user->role, ['kepala_sekolah', 'kepsek'], true)) {
+                $this->websiteService->saveSettings([
+                    'principal_name' => $validated['name'],
+                ]);
+            }
+        });
 
         return redirect()
             ->route('kepsek.profile')

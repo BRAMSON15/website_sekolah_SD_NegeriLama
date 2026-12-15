@@ -89,6 +89,11 @@
                 <span>Pengumuman Sekolah</span>
             </a>
 
+            <a href="{{ route('guru.profile') }}" class="menu-item {{ request()->routeIs('guru.profile') ? 'active' : '' }}">
+                <i class="fa-solid fa-user-gear"></i>
+                <span>Profil Akun</span>
+            </a>
+
             <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: #8ba9d3; margin: 18px 16px 6px; text-transform: uppercase;">
                 WEBSITE SEKOLAH
             </div>
@@ -196,7 +201,7 @@
                     </div>
                 </div>
 
-                <div class="guru-profile">
+                <a href="{{ route('guru.profile') }}" class="guru-profile" title="Kelola profil akun">
                     <div class="profile-photo">
                         {{ strtoupper(substr(Auth::user()->name, 0, 2)) }}
                     </div>
@@ -207,7 +212,7 @@
                     </div>
 
                     <i class="fa-solid fa-chevron-down"></i>
-                </div>
+                </a>
 
                 <a href="#" class="logout-link-btn" onclick="event.preventDefault(); document.getElementById('logout-form-guru').submit();">
                     <i class="fa-solid fa-right-from-bracket"></i> Keluar

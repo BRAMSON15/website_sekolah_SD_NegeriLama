@@ -61,6 +61,9 @@
         <a class="nav-item {{ request()->routeIs('admin.teachers.*') ? 'active' : '' }}" href="{{ route('admin.teachers.index') }}">
           <span class="nav-item-icon"><i class="fa fa-user-tie"></i></span> Kelola Akun Guru
         </a>
+        <a class="nav-item {{ request()->routeIs('admin.profile') ? 'active' : '' }}" href="{{ route('admin.profile') }}">
+          <span class="nav-item-icon"><i class="fa fa-user-gear"></i></span> Profil Akun
+        </a>
         <a class="nav-item {{ request()->routeIs('admin.students.*') ? 'active' : '' }}" href="{{ route('admin.students.index') }}">
           <span class="nav-item-icon"><i class="fa fa-user-graduate"></i></span> Kelola Siswa
         </a>
@@ -122,7 +125,7 @@
         </div>
 
         <div class="topbar-right-controls">
-          <div class="profile-area">
+          <a href="{{ route('admin.profile') }}" class="profile-area" title="Kelola profil akun" style="text-decoration: none; color: inherit;">
             <div class="user-avatar-circle">
               <i class="fa fa-user"></i>
             </div>
@@ -130,7 +133,7 @@
               <strong>{{ Auth::user()->name }}</strong>
               <small>{{ ucfirst(Auth::user()->role) }}</small>
             </div>
-          </div>
+          </a>
 
           <a href="#" class="logout-btn-link" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
             <i class="fa fa-sign-out-alt"></i> <span>Keluar</span>
