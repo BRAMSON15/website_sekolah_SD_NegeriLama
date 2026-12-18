@@ -61,7 +61,7 @@
         <a class="nav-item {{ request()->routeIs('admin.teachers.*') ? 'active' : '' }}" href="{{ route('admin.teachers.index') }}">
           <span class="nav-item-icon"><i class="fa fa-user-tie"></i></span> Kelola Akun Guru
         </a>
-        <a class="nav-item {{ request()->routeIs('admin.profile') ? 'active' : '' }}" href="{{ route('admin.profile') }}">
+        <a class="nav-item {{ request()->routeIs('admin.website.profile') ? 'active' : '' }}" href="{{ route('admin.website.profile') }}">
           <span class="nav-item-icon"><i class="fa fa-user-gear"></i></span> Profil Akun
         </a>
         <a class="nav-item {{ request()->routeIs('admin.students.*') ? 'active' : '' }}" href="{{ route('admin.students.index') }}">
@@ -125,7 +125,7 @@
         </div>
 
         <div class="topbar-right-controls">
-          <a href="{{ route('admin.profile') }}" class="profile-area" title="Kelola profil akun" style="text-decoration: none; color: inherit;">
+          <a href="{{ route('admin.website.profile') }}" class="profile-area" title="Kelola profil akun" style="text-decoration: none; color: inherit;">
             <div class="user-avatar-circle">
               <i class="fa fa-user"></i>
             </div>

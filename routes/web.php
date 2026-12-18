@@ -111,7 +111,7 @@ Route::middleware('auth')->group(function () {
 
     // Admin Routes (Admin Only)
     Route::middleware('role:admin')->group(function () {
-        Route::get('/admin/profil', [AccountProfileController::class, 'show'])->name('admin.profile');
+        Route::get('/admin/profil', [AccountProfileController::class, 'show'])->name('admin.website.profile');
         Route::put('/admin/profil', [AccountProfileController::class, 'update'])->name('admin.profile.update');
         Route::get('/admin/informasi', [AuthController::class, 'information'])->name('admin.informasi');
         Route::get('/admin/ppdb', [PpdbController::class, 'index'])->name('admin.ppdb.index');
