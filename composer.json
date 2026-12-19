@@ -13,7 +13,9 @@
         "dompdf/dompdf": "^3.1",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
-        "livewire/livewire": "^4.4"
+        "livewire/livewire": "^4.4",
+        "nativephp/desktop": "^2.6",
+        "predis/predis": "^3.8"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.4",
@@ -67,7 +69,8 @@
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
             "@php artisan config:clear --ansi",
             "@php artisan route:clear --ansi",
-            "@php artisan view:clear --ansi"
+            "@php artisan view:clear --ansi",
+            "@php artisan native:install --force --quiet --publish"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -79,6 +82,10 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "native:dev": [
+            "Composer\\Config::disableProcessTimeout",
+            "npx concurrently -k -c \"#93c5fd,#c4b5fd\" \"php artisan native:run --no-interaction\" \"npm run dev\" --names=app,vite"
         ]
     },
     "extra": {

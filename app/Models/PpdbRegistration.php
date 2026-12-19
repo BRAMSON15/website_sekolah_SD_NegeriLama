@@ -53,4 +53,15 @@ class PpdbRegistration extends Model
     {
         return $this->hasMany(PpdbActivity::class, 'registration_id');
     }
+    protected static function booted(): void
+{
+    static::creating(function ($registration) {
+        $registration->public_id ??= (string) Str::uuid();
+    });
+}
+
+public function getRouteKeyName(): string
+{
+    return 'public_id';
+}
 }
