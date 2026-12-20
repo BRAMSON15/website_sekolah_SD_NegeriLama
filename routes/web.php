@@ -115,6 +115,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/admin/profil', [AccountProfileController::class, 'update'])->name('admin.profile.update');
         Route::get('/admin/informasi', [AuthController::class, 'information'])->name('admin.informasi');
         Route::get('/admin/ppdb', [PpdbController::class, 'index'])->name('admin.ppdb.index');
+        Route::get('/admin/ppdb/{registration}/dokumen/{type}', [PpdbController::class, 'document'])
+        ->whereIn('type', ['kk', 'akte', 'rapor'])
+        ->name('admin.ppdb.document');
         Route::get('/admin/ppdb/export/pdf', [PpdbController::class, 'exportPdf'])->name('admin.ppdb.export.pdf');
         Route::get('/admin/ppdb/export/excel', [PpdbController::class, 'exportExcel'])->name('admin.ppdb.export.excel');
 

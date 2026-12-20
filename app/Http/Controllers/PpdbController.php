@@ -6,6 +6,7 @@ use App\Models\PpdbRegistration;
 use App\Services\PpdbService;
 use App\Services\WebsiteContentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PpdbController extends Controller
 {
@@ -120,4 +121,14 @@ class PpdbController extends Controller
             ->header("Pragma", "no-cache")
             ->header("Expires", "0");
     }
+    public function document(PpdbRegistration $registration, string $type)
+{
+    abort_unless(in_array($type, ['kk', 'akte', 'rapor'], true), 404);
+
+    $path = $registration->{"supporting_file_{$type}"};
+
+    abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+    return Storage::disk('local')->response($path);
+}
 }

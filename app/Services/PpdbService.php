@@ -94,7 +94,7 @@ class PpdbService
                     throw new \Exception("File {$field} tidak valid atau korup");
                 }
                 
-                $uploadedFiles[$fileKey] = $file->store("ppdb/supporting-files", "public");
+                $uploadedFiles[$fileKey] = $file->store("ppdb/supporting-files", "local");
             }
         }
 

@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use App\Models\LearningMaterial;
 use App\Services\SiswaService;
 use App\Services\WebsiteContentService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 
 class SiswaController extends Controller
 {
@@ -46,11 +47,22 @@ class SiswaController extends Controller
             'nisn.required' => 'Nomor NISN siswa wajib diisi.',
         ]);
 
-        $nisn = trim($request->nisn);
-        $student = $this->siswaService->authenticateByNisn($nisn, $request);
+        $key = 'akses-nisn:' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 15)) {
+            $detik = RateLimiter::availableIn($key);
+
+            return back()->with('error_nisn', "Terlalu banyak percobaan. Coba lagi dalam {$detik} detik.");
+        }
+
+        $student = $this->siswaService->authenticateByNisn(trim($request->nisn), $request);
 
         if (! $student) {
-            return back()->with('error_nisn', 'Nomor NISN "' . $nisn . '" tidak terdaftar sebagai siswa aktif SD Negeri Lama. Silakan periksa kembali.')
+            // Hanya percobaan gagal yang dihitung, tertahan 10 menit
+            RateLimiter::hit($key, 600);
+
+            return back()
+                ->with('error_nisn', 'Nomor NISN tidak ditemukan atau bukan siswa aktif. Silakan periksa kembali.')
                 ->withInput();
         }
 
