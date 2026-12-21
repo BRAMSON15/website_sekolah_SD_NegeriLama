@@ -37,7 +37,7 @@ Route::get('/login/guru', [AuthController::class, 'showGuruLoginForm'])->name('l
 Route::get('/login/admin', [AuthController::class, 'showAdminLoginForm'])->name('login.admin');
 Route::get('/login/kepsek', [AuthController::class, 'showKepsekLoginForm'])->name('login.kepsek');
 Route::post('/login', [AuthController::class, 'login']);
-Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
     Route::get('/welcome', [AuthController::class, 'welcome'])->name('welcome');

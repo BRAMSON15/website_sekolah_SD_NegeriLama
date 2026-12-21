@@ -9,7 +9,9 @@ use App\Models\LearningMaterial;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class GuruService
 {
@@ -131,21 +133,21 @@ class GuruService
         $fileType = $data['file_type'] ?? 'PDF Dokumen';
 
         if ($file) {
-            $filePath = $file->store('materi', 'public');
+            $extension = strtolower($file->getClientOriginalExtension());
+            $filePath = $file->storeAs('materi', Str::uuid().'.'.$extension, 'public');
             $fileSize = round($file->getSize() / 1024 / 1024, 1).' MB';
-            $ext = strtolower($file->getClientOriginalExtension());
-            if ($ext === 'pdf') {
+            if ($extension === 'pdf') {
                 $fileType = 'PDF Dokumen';
-            } elseif (in_array($ext, ['doc', 'docx'])) {
+            } elseif (in_array($extension, ['doc', 'docx'])) {
                 $fileType = 'DOCX Lembar Kerja';
-            } elseif (in_array($ext, ['ppt', 'pptx'])) {
+            } elseif (in_array($extension, ['ppt', 'pptx'])) {
                 $fileType = 'PPTX Presentasi';
             } else {
-                $fileType = strtoupper($ext).' Berkas';
+                $fileType = strtoupper($extension).' Berkas';
             }
         }
 
-        return LearningMaterial::create([
+        $material = LearningMaterial::create([
             'user_id' => $userId,
             'title' => $data['title'],
             'subject' => $data['subject'],
@@ -156,11 +158,16 @@ class GuruService
             'file_size' => $fileSize,
             'downloads' => 0,
         ]);
+
+        $this->invalidateLearningContentCache();
+
+        return $material;
     }
 
     public function downloadMaterial(LearningMaterial $material)
     {
         $material->increment('downloads');
+        $this->invalidateLearningContentCache();
 
         if ($material->file_path && Storage::disk('public')->exists($material->file_path)) {
             return Storage::disk('public')->download($material->file_path);
@@ -178,6 +185,7 @@ class GuruService
         }
 
         $material->delete();
+        $this->invalidateLearningContentCache();
     }
 
     /* -------------------------------------------------------------
@@ -259,7 +267,7 @@ class GuruService
         $rawUrl = $this->sanitizeVideoUrl($data['video_url'] ?? $data['youtube_url'] ?? '');
         $sourceType = $this->detectSourceType($rawUrl, $data['source_type'] ?? null);
 
-        return EducationalVideo::create([
+        $video = EducationalVideo::create([
             'user_id' => $userId,
             'title' => $data['title'],
             'subject' => $data['subject'],
@@ -271,6 +279,10 @@ class GuruService
             'description' => $data['description'] ?? 'Video edukasi pembelajaran interaktif.',
             'views_count' => 0,
         ]);
+
+        $this->invalidateLearningContentCache();
+
+        return $video;
     }
 
     public function updateVideo(EducationalVideo $video, array $data): EducationalVideo
@@ -289,12 +301,15 @@ class GuruService
             'description' => $data['description'] ?? $video->description,
         ]);
 
+        $this->invalidateLearningContentCache();
+
         return $video;
     }
 
     public function deleteVideo(EducationalVideo $video): void
     {
         $video->delete();
+        $this->invalidateLearningContentCache();
     }
 
     /* -------------------------------------------------------------
@@ -310,6 +325,22 @@ class GuruService
      * @return array
      */
     public function getLearningContentData(Request $request, bool $withClassroomOptions = false): array
+    {
+        if ($withClassroomOptions) {
+            return $this->buildLearningContentData($request, true);
+        }
+
+        $tab = (string) $request->get('tab', 'all');
+        $classLevel = (string) ($request->get('class_level') ?? '');
+        $search = trim((string) $request->get('search', ''));
+        $version = (int) Cache::get('learning_content_cache_version', 1);
+        $key = 'public_learning_content:'.$version.':'
+            .sha1($tab.'|'.$classLevel.'|'.$search);
+
+        return Cache::remember($key, 300, fn () => $this->buildLearningContentData($request, false));
+    }
+
+    private function buildLearningContentData(Request $request, bool $withClassroomOptions = false): array
     {
         $tab        = $request->get('tab', 'all');
         $classLevel = $request->get('class_level');
@@ -363,6 +394,12 @@ class GuruService
         }
 
         return $result;
+    }
+
+    private function invalidateLearningContentCache(): void
+    {
+        $version = (int) Cache::get('learning_content_cache_version', 1);
+        Cache::put('learning_content_cache_version', $version + 1, now()->addDays(7));
     }
 
     /**

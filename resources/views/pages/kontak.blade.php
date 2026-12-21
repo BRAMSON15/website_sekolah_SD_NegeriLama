@@ -119,11 +119,7 @@
   <div class="card-box" style="margin-top: 30px;">
     <h2 style="color: var(--primary); margin-bottom: 16px;"><i class="fa-solid fa-map-location-dot"></i> Peta Lokasi Sekolah</h2>
     <div class="kontak-map" style="border-radius: 12px; overflow: hidden; width: 100%; border: 1px solid var(--border);">
-      @if(str_contains($settings['maps_embed'], '<iframe'))
-        {!! $settings['maps_embed'] !!}
-      @else
-        <iframe src="{{ $settings['maps_embed'] }}" width="100%" height="380" style="border:0; border-radius: 8px; max-width: 100%;" allowfullscreen="" loading="lazy"></iframe>
-      @endif
+      <iframe src="{{ $settings['maps_embed'] }}" width="100%" height="380" style="border:0; border-radius: 8px; max-width: 100%;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer"></iframe>
     </div>
   </div>
   @endif

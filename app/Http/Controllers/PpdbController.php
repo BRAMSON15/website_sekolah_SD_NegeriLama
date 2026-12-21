@@ -46,6 +46,9 @@ class PpdbController extends Controller
 
             // Register using service (includes activity recording)
             $registration = $this->ppdbService->register($validated);
+            $ownedIds = $request->session()->get("ppdb_owned_registration_ids", []);
+            $ownedIds[] = $registration->public_id;
+            $request->session()->put("ppdb_owned_registration_ids", array_values(array_unique($ownedIds)));
 
             return redirect()->route("ppdb.success", $registration)
                 ->with("success", "Pendaftaran PPDB berhasil dikirim.");
@@ -66,26 +69,42 @@ class PpdbController extends Controller
         }
     }
 
-    public function success(PpdbRegistration $registration)
+    public function success(Request $request, PpdbRegistration $registration)
     {
+        $this->ensureOwnedRegistration($request, $registration);
         $settings = $this->websiteService->getSettings();
-        return view("pages.ppdb-success", compact("settings", "registration"));
+        return response(view("pages.ppdb-success", compact("settings", "registration")))
+            ->withHeaders(["Cache-Control" => "private, no-store, max-age=0", "Referrer-Policy" => "no-referrer"]);
     }
 
-    public function printProof(PpdbRegistration $registration)
+    public function printProof(Request $request, PpdbRegistration $registration)
     {
+        $this->ensureOwnedRegistration($request, $registration);
         $settings = $this->websiteService->getSettings();
-        return view("pages.ppdb-print-proof", compact("settings", "registration"));
+        return response(view("pages.ppdb-print-proof", compact("settings", "registration")))
+            ->withHeaders(["Cache-Control" => "private, no-store, max-age=0", "Referrer-Policy" => "no-referrer"]);
     }
 
-    public function downloadProofPdf(PpdbRegistration $registration)
+    public function downloadProofPdf(Request $request, PpdbRegistration $registration)
     {
+        $this->ensureOwnedRegistration($request, $registration);
         $settings = $this->websiteService->getSettings();
         $export = $this->ppdbService->generateSingleProofPdf($registration, $settings);
 
         return response($export["content"])
             ->header("Content-Type", "application/pdf")
-            ->header("Content-Disposition", "attachment; filename=\"".$export["filename"]."\"");
+            ->header("Content-Disposition", "attachment; filename=\"".$export["filename"]."\"")
+            ->header("Cache-Control", "private, no-store, max-age=0")
+            ->header("Referrer-Policy", "no-referrer");
+    }
+
+    private function ensureOwnedRegistration(Request $request, PpdbRegistration $registration): void
+    {
+        $ownedIds = $request->session()->get("ppdb_owned_registration_ids", []);
+
+        if (! in_array($registration->public_id, $ownedIds, true)) {
+            abort(403);
+        }
     }
 
     public function index()

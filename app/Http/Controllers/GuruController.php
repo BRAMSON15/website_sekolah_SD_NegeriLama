@@ -11,6 +11,7 @@ use App\Services\GuruService;
 use App\Services\WebsiteContentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -61,7 +62,7 @@ class GuruController extends Controller
             'class_level' => ['required', 'string', 'max:100', Rule::in($validClasses)],
             'description' => ['nullable', 'string', 'max:500'],
             'file_type'   => ['nullable', 'string', 'max:50'],
-            'materi_file' => ['nullable', 'file', 'max:10240'],
+            'materi_file' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx', 'max:10240'],
         ]);
 
         $this->guruService->storeMaterial($validated, $request->file('materi_file'), Auth::id());
@@ -162,6 +163,9 @@ class GuruController extends Controller
                 Assignment::where('user_id', Auth::id())->where('class_level', $oldName)->update(['class_level' => $data['name']]);
             }
         });
+
+        $version = (int) Cache::get('learning_content_cache_version', 1);
+        Cache::put('learning_content_cache_version', $version + 1, now()->addDays(7));
 
         return redirect()->route('guru.kelas.index')->with('success', 'Informasi kelas berhasil diperbarui.');
     }

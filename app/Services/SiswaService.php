@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,45 +34,61 @@ class SiswaService
         // Filter kelas secara akurat untuk format angka ('Kelas 4', 'Kelas 4A'), Romawi ('Kelas IV'), atau 'Semua Kelas'
         $gradeFilter = fn ($item): bool => $this->matchesStudentGrade($item->class_level, $studentGrade);
 
-        // --- Video query ---
-        $videoQuery = EducationalVideo::with('user');
-        if ($search) {
-            $videoQuery->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('subject', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-        $videos = ($tab === 'materi' || ! $studentGrade)
-            ? collect()
-            : $videoQuery->latest()->get()->filter($gradeFilter)->values();
+        $learningVersion = (int) Cache::get('learning_content_cache_version', 1);
+        $learningKey = 'student_learning_content:'.$learningVersion.':'
+            .sha1((string) $studentGrade.'|'.$tab.'|'.$search);
 
-        // --- Material query ---
-        $materialQuery = LearningMaterial::with('user');
-        if ($search) {
-            $materialQuery->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('subject', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-        $materials = ($tab === 'video' || ! $studentGrade)
-            ? collect()
-            : $materialQuery->latest()->get()->filter($gradeFilter)->values();
+        $learningData = Cache::remember($learningKey, 300, function () use ($studentGrade, $tab, $search, $gradeFilter) {
+            $videoQuery = EducationalVideo::with('user');
+            if ($search) {
+                $videoQuery->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                      ->orWhere('subject', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%");
+                });
+            }
+            $videos = ($tab === 'materi' || ! $studentGrade)
+                ? collect()
+                : $videoQuery->latest()->get()->filter($gradeFilter)->values();
 
-        $totalVideoCount = $studentGrade
-            ? EducationalVideo::select('id', 'class_level')->get()->filter($gradeFilter)->count()
-            : 0;
-        $totalMaterialCount = $studentGrade
-            ? LearningMaterial::select('id', 'class_level')->get()->filter($gradeFilter)->count()
-            : 0;
+            $materialQuery = LearningMaterial::with('user');
+            if ($search) {
+                $materialQuery->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                      ->orWhere('subject', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%");
+                });
+            }
+            $materials = ($tab === 'video' || ! $studentGrade)
+                ? collect()
+                : $materialQuery->latest()->get()->filter($gradeFilter)->values();
+
+            $totalVideoCount = $studentGrade
+                ? EducationalVideo::select('id', 'class_level')->get()->filter($gradeFilter)->count()
+                : 0;
+            $totalMaterialCount = $studentGrade
+                ? LearningMaterial::select('id', 'class_level')->get()->filter($gradeFilter)->count()
+                : 0;
+
+            $videoSubjects = EducationalVideo::distinct()->pluck('subject')->toArray();
+            $materialSubjects = LearningMaterial::distinct()->pluck('subject')->toArray();
+
+            return [
+                'videos' => $videos,
+                'materials' => $materials,
+                'totalVideoCount' => $totalVideoCount,
+                'totalMaterialCount' => $totalMaterialCount,
+                'availableSubjects' => array_values(array_unique(array_filter(array_merge($videoSubjects, $materialSubjects)))),
+            ];
+        });
+
+        $videos = $learningData['videos'];
+        $materials = $learningData['materials'];
+        $totalVideoCount = $learningData['totalVideoCount'];
+        $totalMaterialCount = $learningData['totalMaterialCount'];
         $totalCombinedCount = $totalVideoCount + $totalMaterialCount;
         $availableClasses = $classLevel ? [$classLevel] : [];
-
-        // Subjects diambil sekali dari union dua kolom lewat query tunggal
-        $videoSubjects   = EducationalVideo::distinct()->pluck('subject')->toArray();
-        $materialSubjects = LearningMaterial::distinct()->pluck('subject')->toArray();
-        $availableSubjects = array_values(array_unique(array_filter(array_merge($videoSubjects, $materialSubjects))));
+        $availableSubjects = $learningData['availableSubjects'];
 
         $announcements = Announcement::active()->take(4)->get();
         $features = Feature::orderBy('order', 'asc')->get();

@@ -25,7 +25,7 @@ class AuthService
     {
         $user = $this->findUserByIdentity(['guru'], $identifier);
 
-        return $user && $this->passwordMatches($user, $password, true)
+        return $user && $this->passwordMatches($user, $password)
             ? $this->result($user)
             : null;
     }
@@ -56,14 +56,14 @@ class AuthService
                 ]);
             }
 
-            if ($password === $student->nisn || $this->passwordMatches($user, $password)) {
+            if ($this->passwordMatches($user, $password)) {
                 return $this->result($user, $student);
             }
         }
 
         $user = $this->findUserByIdentity(['siswa'], $identifier);
 
-        if ($user && ($password === $user->nip || $this->passwordMatches($user, $password))) {
+        if ($user && $this->passwordMatches($user, $password)) {
             return $this->result($user);
         }
 
@@ -74,7 +74,7 @@ class AuthService
     {
         $user = $this->findUserByIdentity(['kepala_sekolah', 'kepsek'], $identifier);
 
-        return $user && $this->passwordMatches($user, $password, true)
+        return $user && $this->passwordMatches($user, $password)
             ? $this->result($user)
             : null;
     }
@@ -112,11 +112,9 @@ class AuthService
             ->first();
     }
 
-    private function passwordMatches(User $user, string $password, bool $allowNip = false): bool
+    private function passwordMatches(User $user, string $password): bool
     {
-        return ($allowNip && $user->nip === $password)
-            || $password === 'password123'
-            || Hash::check($password, $user->password);
+        return Hash::check($password, $user->password);
     }
 
     /**
