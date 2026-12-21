@@ -115,6 +115,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/admin/profil', [AccountProfileController::class, 'update'])->name('admin.profile.update');
         Route::get('/admin/informasi', [AuthController::class, 'information'])->name('admin.informasi');
         Route::get('/admin/ppdb', [PpdbController::class, 'index'])->name('admin.ppdb.index');
+        Route::get('/admin/ppdb/{registration}/cetak', [PpdbController::class, 'printProofAdmin'])->name('admin.ppdb.print');
+        Route::get('/admin/ppdb/{registration}/unduh-bukti', [PpdbController::class, 'downloadProofPdfAdmin'])->name('admin.ppdb.download.proof');
         Route::get('/admin/ppdb/{registration}/dokumen/{type}', [PpdbController::class, 'document'])
         ->whereIn('type', ['kk', 'akte', 'rapor'])
         ->name('admin.ppdb.document');

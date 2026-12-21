@@ -81,10 +81,10 @@
                         @endif
                     </td>
                     <td class="text-right" style="white-space: nowrap;">
-                        <a href="{{ route('ppdb.print', $registration) }}" target="_blank" title="Cetak Lembar Bukti Pendaftaran" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; margin-right: 4px; text-decoration: none;">
+                        <a href="{{ route('admin.ppdb.print', $registration) }}" target="_blank" title="Cetak Lembar Bukti Pendaftaran" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; margin-right: 4px; text-decoration: none;">
                             <i class="fa-solid fa-print"></i>
                         </a>
-                        <a href="{{ route('ppdb.download.proof', $registration) }}" title="Unduh File PDF Bukti Pendaftaran" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; text-decoration: none;">
+                        <a href="{{ route('admin.ppdb.download.proof', $registration) }}" title="Unduh File PDF Bukti Pendaftaran" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; text-decoration: none;">
                             <i class="fa-solid fa-file-pdf"></i>
                         </a>
                     </td>

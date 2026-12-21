@@ -98,6 +98,29 @@ class PpdbController extends Controller
             ->header("Referrer-Policy", "no-referrer");
     }
 
+    public function printProofAdmin(PpdbRegistration $registration)
+    {
+        $settings = $this->websiteService->getSettings();
+
+        return response(view("pages.ppdb-print-proof", [
+            "settings" => $settings,
+            "registration" => $registration,
+            "isAdminProof" => true,
+        ]))->withHeaders(["Cache-Control" => "private, no-store, max-age=0", "Referrer-Policy" => "no-referrer"]);
+    }
+
+    public function downloadProofPdfAdmin(PpdbRegistration $registration)
+    {
+        $settings = $this->websiteService->getSettings();
+        $export = $this->ppdbService->generateSingleProofPdf($registration, $settings);
+
+        return response($export["content"])
+            ->header("Content-Type", "application/pdf")
+            ->header("Content-Disposition", "attachment; filename=\"".$export["filename"]."\"")
+            ->header("Cache-Control", "private, no-store, max-age=0")
+            ->header("Referrer-Policy", "no-referrer");
+    }
+
     private function ensureOwnedRegistration(Request $request, PpdbRegistration $registration): void
     {
         $ownedIds = $request->session()->get("ppdb_owned_registration_ids", []);

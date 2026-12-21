@@ -492,10 +492,10 @@
         </div>
 
         <div class="toolbar-actions">
-            <a href="{{ route('ppdb.success', $registration) }}" class="btn-action btn-back">
+            <a href="{{ isset($isAdminProof) && $isAdminProof ? route('admin.ppdb.index') : route('ppdb.success', $registration) }}" class="btn-action btn-back">
                 <i class="fa-solid fa-arrow-left"></i> Kembali
             </a>
-            <a href="{{ route('ppdb.download.proof', $registration) }}" class="btn-action btn-download">
+            <a href="{{ isset($isAdminProof) && $isAdminProof ? route('admin.ppdb.download.proof', $registration) : route('ppdb.download.proof', $registration) }}" class="btn-action btn-download">
                 <i class="fa-solid fa-download"></i> Unduh PDF
             </a>
             <button type="button" onclick="window.print()" class="btn-action btn-print">
