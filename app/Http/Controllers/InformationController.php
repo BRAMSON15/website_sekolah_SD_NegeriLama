@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Announcement;
 use App\Models\Feature;
+use App\Services\InformationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class InformationController extends Controller
 {
+    public function __construct(
+        protected InformationService $informationService
+    ) {}
+
     public function announcements()
     {
         $settings = $this->settings();
-        $announcements = Announcement::latest('published_at')->paginate(10);
+        $announcements = $this->informationService->getAnnouncements();
 
         return view('information.announcements.index', compact('settings', 'announcements'));
     }
@@ -25,8 +29,7 @@ class InformationController extends Controller
     public function storeAnnouncement(Request $request)
     {
         $data = $this->validateAnnouncement($request);
-        $data['slug'] = $this->uniqueSlug($data['title']);
-        Announcement::create($data);
+        $this->informationService->createAnnouncement($data);
 
         return redirect()->route('admin.pengumuman.index')->with('success', 'Pengumuman berhasil ditambahkan.');
     }
@@ -39,22 +42,21 @@ class InformationController extends Controller
     public function updateAnnouncement(Request $request, Announcement $announcement)
     {
         $data = $this->validateAnnouncement($request);
-        $data['slug'] = $this->uniqueSlug($data['title'], $announcement->id);
-        $announcement->update($data);
+        $this->informationService->updateAnnouncement($announcement, $data);
 
         return redirect()->route('admin.pengumuman.index')->with('success', 'Pengumuman berhasil diperbarui.');
     }
 
     public function destroyAnnouncement(Announcement $announcement)
     {
-        $announcement->delete();
+        $this->informationService->deleteAnnouncement($announcement);
         return back()->with('success', 'Pengumuman berhasil dihapus.');
     }
 
     public function features()
     {
         $settings = $this->settings();
-        $features = Feature::orderBy('order')->orderBy('title')->paginate(10);
+        $features = $this->informationService->getFeatures();
 
         return view('information.features.index', compact('settings', 'features'));
     }
@@ -66,7 +68,7 @@ class InformationController extends Controller
 
     public function storeFeature(Request $request)
     {
-        Feature::create($this->validateFeature($request));
+        $this->informationService->createFeature($this->validateFeature($request));
         return redirect()->route('admin.fitur.index')->with('success', 'Fitur atau layanan berhasil ditambahkan.');
     }
 
@@ -77,13 +79,13 @@ class InformationController extends Controller
 
     public function updateFeature(Request $request, Feature $feature)
     {
-        $feature->update($this->validateFeature($request));
+        $this->informationService->updateFeature($feature, $this->validateFeature($request));
         return redirect()->route('admin.fitur.index')->with('success', 'Fitur atau layanan berhasil diperbarui.');
     }
 
     public function destroyFeature(Feature $feature)
     {
-        $feature->delete();
+        $this->informationService->deleteFeature($feature);
         return back()->with('success', 'Fitur atau layanan berhasil dihapus.');
     }
 
@@ -113,16 +115,4 @@ class InformationController extends Controller
         ]);
     }
 
-    private function uniqueSlug(string $title, ?int $ignoreId = null): string
-    {
-        $base = Str::slug($title) ?: 'pengumuman';
-        $slug = $base;
-        $counter = 2;
-
-        while (Announcement::where('slug', $slug)->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))->exists()) {
-            $slug = $base . '-' . $counter++;
-        }
-
-        return $slug;
-    }
 }

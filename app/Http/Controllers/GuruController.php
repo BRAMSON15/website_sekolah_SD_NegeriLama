@@ -2,17 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Assignment;
 use App\Models\Classroom;
 use App\Models\EducationalVideo;
 use App\Models\LearningMaterial;
-use App\Models\Student;
 use App\Services\GuruService;
 use App\Services\WebsiteContentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class GuruController extends Controller
@@ -44,7 +40,7 @@ class GuruController extends Controller
         $settings = $this->websiteService->getSettings();
         $user = Auth::user();
         $materials = $this->guruService->getMaterials($request, $user->id);
-        $totalMaterials = LearningMaterial::where('user_id', $user->id)->count();
+        $totalMaterials = $this->guruService->getMaterialTotal($user->id);
         $classCounts = $this->guruService->getMaterialClassCounts($user->id);
         $classOptions = $this->guruService->getClassOptions($user->id);
 
@@ -93,19 +89,7 @@ class GuruController extends Controller
     {
         $this->ensureGuru();
         $settings = $this->websiteService->getSettings();
-        $query = Classroom::where('teacher_id', Auth::id())
-            ->withCount('students');
-
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
-            $query->where(function ($q) use ($search): void {
-                $q->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('room', 'like', '%' . $search . '%')
-                    ->orWhere('description', 'like', '%' . $search . '%');
-            });
-        }
-
-        $classrooms = $query->orderBy('name')->get();
+        $classrooms = $this->guruService->getClassrooms($request, Auth::id());
 
         return view('guru.kelas.index', compact('settings', 'classrooms'));
     }
@@ -128,8 +112,7 @@ class GuruController extends Controller
             'room' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
-        $data['teacher_id'] = Auth::id();
-        Classroom::create($data);
+        $this->guruService->storeClassroom($data, Auth::id());
 
         return redirect()->route('guru.kelas.index')->with('success', 'Kelas berhasil dibuat.');
     }
@@ -152,20 +135,7 @@ class GuruController extends Controller
             'room' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
-        $oldName = $classroom->name;
-
-        DB::transaction(function () use ($classroom, $data, $oldName): void {
-            $classroom->update($data);
-            if ($oldName !== $data['name']) {
-                Student::where('class_name', $oldName)->update(['class_name' => $data['name']]);
-                LearningMaterial::where('user_id', Auth::id())->where('class_level', $oldName)->update(['class_level' => $data['name']]);
-                EducationalVideo::where('user_id', Auth::id())->where('class_level', $oldName)->update(['class_level' => $data['name']]);
-                Assignment::where('user_id', Auth::id())->where('class_level', $oldName)->update(['class_level' => $data['name']]);
-            }
-        });
-
-        $version = (int) Cache::get('learning_content_cache_version', 1);
-        Cache::put('learning_content_cache_version', $version + 1, now()->addDays(7));
+        $this->guruService->updateClassroom($classroom, $data, Auth::id());
 
         return redirect()->route('guru.kelas.index')->with('success', 'Informasi kelas berhasil diperbarui.');
     }
@@ -173,11 +143,9 @@ class GuruController extends Controller
     public function destroyKelas(Classroom $classroom)
     {
         $this->ensureClassOwner($classroom);
-        if ($classroom->students()->exists()) {
+        if (! $this->guruService->deleteClassroom($classroom)) {
             return back()->with('error', 'Kelas belum dapat dihapus karena masih memiliki siswa.');
         }
-
-        $classroom->delete();
 
         return redirect()->route('guru.kelas.index')->with('success', 'Kelas berhasil dihapus.');
     }

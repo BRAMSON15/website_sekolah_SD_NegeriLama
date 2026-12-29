@@ -1,7 +1,7 @@
 {
-  "_fonts-CkbTTFtW.css": {
-    "file": "assets/fonts-CkbTTFtW.css",
-    "src": "_fonts-CkbTTFtW.css"
+  "_fonts-CNOM0to-.css": {
+    "file": "assets/fonts-CNOM0to-.css",
+    "src": "_fonts-CNOM0to-.css"
   },
   "_instrument-sans-400-normal-D1W7dsQl.woff": {
     "file": "assets/instrument-sans-400-normal-D1W7dsQl.woff",
@@ -28,7 +28,7 @@
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BrJq8l-M.css",
+    "file": "assets/app-Ca6U_tGt.css",
     "name": "app",
     "names": [
       "app.css"

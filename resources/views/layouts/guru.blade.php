@@ -94,15 +94,15 @@
                 <span>Profil Akun</span>
             </a>
 
-            <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: #8ba9d3; margin: 18px 16px 6px; text-transform: uppercase;">
+            <!-- <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: #8ba9d3; margin: 18px 16px 6px; text-transform: uppercase;">
                 WEBSITE SEKOLAH
-            </div>
+            </div> -->
 
-            <a href="{{ route('home') }}" class="menu-item" target="_blank">
+            <!-- <a href="{{ route('home') }}" class="menu-item" target="_blank">
                 <i class="fa-solid fa-globe"></i>
                 <span>Beranda Utama</span>
                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 11px; margin-left: auto; opacity: 0.7;"></i>
-            </a>
+            </a> -->
 
         </nav>
 

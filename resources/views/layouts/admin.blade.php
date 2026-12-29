@@ -96,10 +96,10 @@
           <span class="nav-item-icon"><i class="fa fa-address-book"></i></span> Kelola Kontak
         </a>
 
-        <div class="nav-title">LIHAT WEBSITE PUBLIK</div>
-        <a class="nav-item" href="{{ route('home') }}" target="_blank">
+        <!-- <div class="nav-title">LIHAT WEBSITE PUBLIK</div> -->
+        <!-- <a class="nav-item" href="{{ route('home') }}" target="_blank">
           <span class="nav-item-icon"><i class="fa fa-globe"></i></span> Buka Beranda Utama <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px; margin-left: 4px; opacity: 0.7;"></i>
-        </a>
+        </a> -->
       </nav>
 
       <div class="sidebar-footer">

@@ -4,19 +4,20 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Services\AdminTeacherService;
 use App\Services\WebsiteContentService;
-use Illuminate\Support\Facades\Hash;
 
 class AdminTeacherController extends Controller
 {
     public function __construct(
-        protected WebsiteContentService $websiteService
+        protected WebsiteContentService $websiteService,
+        protected AdminTeacherService $teacherService
     ) {}
 
     public function index()
     {
         $settings = $this->websiteService->getSettings();
-        $teachers = User::where('role', 'guru')->orderBy('name')->paginate(10);
+        $teachers = $this->teacherService->getTeachers();
 
         return view('admin.teachers.index', compact('settings', 'teachers'));
     }
@@ -42,14 +43,7 @@ class AdminTeacherController extends Controller
             'nip.unique' => 'NIP sudah terdaftar untuk guru lain.',
         ]);
 
-        User::create([
-            'name' => $validated['name'],
-            'nip' => $validated['nip'],
-            'email' => $validated['email'] ?: strtolower(str_replace(' ', '', $validated['name'])) . '@sdnegerilama.sch.id',
-            'subject' => $validated['subject'] ?: 'Guru Kelas',
-            'role' => 'guru',
-            'password' => Hash::make($validated['nip']), // NIP digunakan sebagai password
-        ]);
+        $this->teacherService->createTeacher($validated);
 
         return redirect()->route('admin.teachers.index')
             ->with('success', 'Akun Guru berhasil ditambahkan!');
@@ -75,13 +69,7 @@ class AdminTeacherController extends Controller
             'nip.unique' => 'NIP sudah terdaftar untuk guru lain.',
         ]);
 
-        $teacher->update([
-            'name' => $validated['name'],
-            'nip' => $validated['nip'],
-            'email' => $validated['email'] ?: $teacher->email,
-            'subject' => $validated['subject'] ?: $teacher->subject,
-            'password' => Hash::make($validated['nip']), // Auto update password jika NIP berubah
-        ]);
+        $this->teacherService->updateTeacher($teacher, $validated);
 
         return redirect()->route('admin.teachers.index')
             ->with('success', 'Data Akun Guru berhasil diperbarui!');
@@ -89,7 +77,7 @@ class AdminTeacherController extends Controller
 
     public function destroy(User $teacher)
     {
-        $teacher->delete();
+        $this->teacherService->deleteTeacher($teacher);
 
         return redirect()->route('admin.teachers.index')
             ->with('success', 'Akun Guru berhasil dihapus.');

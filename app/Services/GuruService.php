@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Announcement;
+use App\Models\Assignment;
 use App\Models\Classroom;
 use App\Models\EducationalVideo;
 use App\Models\LearningMaterial;
@@ -10,6 +11,7 @@ use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -63,6 +65,61 @@ class GuruService
             });
 
         return compact('stats', 'featuredVideo', 'recentMaterials', 'classesList');
+    }
+
+    public function getClassrooms(Request $request, int $teacherId)
+    {
+        $query = Classroom::where('teacher_id', $teacherId)->withCount('students');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('room', 'like', '%' . $search . '%')
+                    ->orWhere('description', 'like', '%' . $search . '%');
+            });
+        }
+
+        return $query->orderBy('name')->get();
+    }
+
+    public function getMaterialTotal(int $teacherId): int
+    {
+        return LearningMaterial::where('user_id', $teacherId)->count();
+    }
+
+    public function storeClassroom(array $data, int $teacherId): Classroom
+    {
+        $data['teacher_id'] = $teacherId;
+        return Classroom::create($data);
+    }
+
+    public function updateClassroom(Classroom $classroom, array $data, int $teacherId): void
+    {
+        $oldName = $classroom->name;
+
+        DB::transaction(function () use ($classroom, $data, $oldName, $teacherId): void {
+            $classroom->update($data);
+            if ($oldName !== $data['name']) {
+                Student::where('class_name', $oldName)->update(['class_name' => $data['name']]);
+                LearningMaterial::where('user_id', $teacherId)->where('class_level', $oldName)->update(['class_level' => $data['name']]);
+                EducationalVideo::where('user_id', $teacherId)->where('class_level', $oldName)->update(['class_level' => $data['name']]);
+                Assignment::where('user_id', $teacherId)->where('class_level', $oldName)->update(['class_level' => $data['name']]);
+            }
+        });
+
+        $version = (int) Cache::get('learning_content_cache_version', 1);
+        Cache::put('learning_content_cache_version', $version + 1, now()->addDays(7));
+    }
+
+    public function deleteClassroom(Classroom $classroom): bool
+    {
+        if ($classroom->students()->exists()) {
+            return false;
+        }
+
+        $classroom->delete();
+        return true;
     }
 
     /* -------------------------------------------------------------
