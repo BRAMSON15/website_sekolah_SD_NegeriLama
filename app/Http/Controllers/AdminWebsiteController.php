@@ -135,21 +135,8 @@ class AdminWebsiteController extends Controller
             'facebook'        => ['nullable', 'string', 'max:255'],
             'instagram'       => ['nullable', 'string', 'max:255'],
             'youtube'         => ['nullable', 'string', 'max:255'],
-            'maps_embed'      => ['nullable', 'string'],
             'school_maps_url' => ['required', 'url', 'max:2048'],
         ]);
-
-        if (filled($validated['maps_embed'] ?? null)) {
-            $mapsEmbed = $this->sanitizeMapsEmbed((string) $validated['maps_embed']);
-
-            if (! $mapsEmbed) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'maps_embed' => 'Peta hanya boleh menggunakan URL embed dari Google Maps atau OpenStreetMap.',
-                ]);
-            }
-
-            $validated['maps_embed'] = $mapsEmbed;
-        }
 
         $schoolMapsUrl = trim((string) $validated['school_maps_url']);
         $coordinates = $this->extractGoogleMapsCoordinates($schoolMapsUrl);
@@ -163,6 +150,9 @@ class AdminWebsiteController extends Controller
         $validated['school_maps_url'] = $schoolMapsUrl;
         $validated['school_latitude'] = $coordinates['latitude'];
         $validated['school_longitude'] = $coordinates['longitude'];
+        $validated['maps_embed'] = 'https://www.google.com/maps?q='
+            . $coordinates['latitude'] . ',' . $coordinates['longitude']
+            . '&output=embed';
 
         $this->websiteService->saveSettings($validated);
 
@@ -233,31 +223,4 @@ class AdminWebsiteController extends Controller
         return null;
     }
 
-    private function sanitizeMapsEmbed(string $value): ?string
-    {
-        $value = trim($value);
-
-        if (str_contains(strtolower($value), '<iframe')) {
-            if (! preg_match('/<iframe[^>]+src=["\']([^"\']+)["\']/i', $value, $matches)) {
-                return null;
-            }
-
-            $value = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5);
-        }
-
-        $host = parse_url($value, PHP_URL_HOST);
-        $scheme = parse_url($value, PHP_URL_SCHEME);
-
-        if ($scheme !== 'https' || ! is_string($host)) {
-            return null;
-        }
-
-        $host = strtolower(rtrim($host, '.'));
-        $allowed = $host === 'google.com'
-            || str_ends_with($host, '.google.com')
-            || $host === 'openstreetmap.org'
-            || str_ends_with($host, '.openstreetmap.org');
-
-        return $allowed ? $value : null;
-    }
 }

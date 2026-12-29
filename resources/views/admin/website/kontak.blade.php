@@ -90,24 +90,10 @@
             </div>
         </div>
 
-        <!-- Panel 3: Embed Google Maps -->
-        <div class="information-panel">
-            <div class="information-panel-heading">
-                <h3><i class="fa-solid fa-map-location-dot" style="color: #1769d9;"></i> Sematan Google Maps (Opsional)</h3>
-                <p>Tautan Google Maps atau iframe peta lokasi sekolah</p>
-            </div>
-
-            <div class="form-group" style="margin-bottom: 0;">
-                <label>Kode Embed / URL Google Maps</label>
-                <textarea name="maps_embed" class="form-control" rows="3" placeholder="Contoh: https://maps.google.com/... atau <iframe>...</iframe>">{{ old('maps_embed', $settings['maps_embed'] ?? '') }}</textarea>
-                <span class="form-hint">Dapat berupa URL langsung atau iframe sematan dari Google Maps.</span>
-            </div>
-        </div>
-
         <div class="information-panel">
             <div class="information-panel-heading">
                 <h3><i class="fa-solid fa-location-dot" style="color: #1769d9;"></i> Lokasi Sekolah di Peta</h3>
-                <p>Tempel tautan lokasi SD Negeri Negeri Lama dari Google Maps.</p>
+                <p>Tempel satu tautan lokasi SD Negeri Negeri Lama dari Google Maps.</p>
             </div>
 
             <div class="form-group" style="margin-bottom: 0;">
