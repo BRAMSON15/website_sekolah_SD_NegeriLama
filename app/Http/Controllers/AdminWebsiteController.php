@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use App\Services\WebsiteContentService;
 use App\Models\PpdbRegistration;
 
@@ -128,15 +129,14 @@ class AdminWebsiteController extends Controller
     public function updateKontak(Request $request)
     {
         $validated = $request->validate([
-            'address'     => ['required', 'string', 'max:255'],
-            'phone'       => ['required', 'string', 'max:50'],
-            'email'       => ['required', 'email', 'max:100'],
-            'facebook'    => ['nullable', 'string', 'max:255'],
-            'instagram'   => ['nullable', 'string', 'max:255'],
-            'youtube'     => ['nullable', 'string', 'max:255'],
-            'maps_embed'  => ['nullable', 'string'],
-            'school_latitude'  => ['required', 'numeric', 'between:-90,90'],
-            'school_longitude' => ['required', 'numeric', 'between:-180,180'],
+            'address'         => ['required', 'string', 'max:255'],
+            'phone'           => ['required', 'string', 'max:50'],
+            'email'           => ['required', 'email', 'max:100'],
+            'facebook'        => ['nullable', 'string', 'max:255'],
+            'instagram'       => ['nullable', 'string', 'max:255'],
+            'youtube'         => ['nullable', 'string', 'max:255'],
+            'maps_embed'      => ['nullable', 'string'],
+            'school_maps_url' => ['required', 'url', 'max:2048'],
         ]);
 
         if (filled($validated['maps_embed'] ?? null)) {
@@ -151,9 +151,86 @@ class AdminWebsiteController extends Controller
             $validated['maps_embed'] = $mapsEmbed;
         }
 
+        $schoolMapsUrl = trim((string) $validated['school_maps_url']);
+        $coordinates = $this->extractGoogleMapsCoordinates($schoolMapsUrl);
+
+        if (! $coordinates) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'school_maps_url' => 'Tautan Google Maps tidak valid atau tidak memuat koordinat lokasi. Gunakan tautan lokasi yang berisi titik sekolah.',
+            ]);
+        }
+
+        $validated['school_maps_url'] = $schoolMapsUrl;
+        $validated['school_latitude'] = $coordinates['latitude'];
+        $validated['school_longitude'] = $coordinates['longitude'];
+
         $this->websiteService->saveSettings($validated);
 
         return redirect()->route('admin.website.kontak')->with('success', 'Informasi Kontak dan Lokasi berhasil disimpan.');
+    }
+
+    private function extractGoogleMapsCoordinates(string $url): ?array
+    {
+        $url = trim($url);
+        $host = strtolower(rtrim((string) parse_url($url, PHP_URL_HOST), '.'));
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        if ($scheme !== 'https' || ! $this->isGoogleMapsHost($host)) {
+            return null;
+        }
+
+        $coordinates = $this->parseCoordinatesFromMapsUrl($url);
+
+        if (! $coordinates && in_array($host, ['maps.app.goo.gl', 'goo.gl'], true)) {
+            try {
+                $response = Http::timeout(10)
+                    ->withOptions(['allow_redirects' => true])
+                    ->get($url);
+
+                $resolvedUrl = (string) ($response->handlerStats()['url'] ?? $url);
+                $coordinates = $this->parseCoordinatesFromMapsUrl($resolvedUrl);
+            } catch (\Throwable) {
+                $coordinates = null;
+            }
+        }
+
+        return $coordinates;
+    }
+
+    private function isGoogleMapsHost(string $host): bool
+    {
+        return $host === 'maps.app.goo.gl'
+            || $host === 'goo.gl'
+            || $host === 'google.com'
+            || str_ends_with($host, '.google.com')
+            || $host === 'google.co.id'
+            || str_ends_with($host, '.google.co.id');
+    }
+
+    private function parseCoordinatesFromMapsUrl(string $url): ?array
+    {
+        $decodedUrl = urldecode($url);
+        $patterns = [
+            '/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/',
+            '/(?:[?&](?:q|ll|sll)=)(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/',
+            '/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $decodedUrl, $matches)) {
+                $latitude = (float) $matches[1];
+                $longitude = (float) $matches[2];
+
+                if (abs($latitude) <= 90 && abs($longitude) <= 180) {
+                    return [
+                        'latitude' => $latitude,
+                        'longitude' => $longitude,
+                    ];
+                }
+            }
+        }
+
+        return null;
     }
 
     private function sanitizeMapsEmbed(string $value): ?string

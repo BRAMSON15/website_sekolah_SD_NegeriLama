@@ -148,7 +148,7 @@
     <div class="school-location-copy">
       <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--dark); margin-bottom: 10px;">{{ $settings['school_name'] ?? 'SD Negeri Negeri Lama' }}</h3>
       <p style="color: var(--muted); line-height: 1.7; margin: 0 0 20px;">{{ $settings['address'] ?? 'Alamat sekolah belum tersedia.' }}</p>
-      <a href="https://www.openstreetmap.org/?mlat={{ $settings['school_latitude'] ?? '-3.695' }}&mlon={{ $settings['school_longitude'] ?? '128.18' }}#map=17/{{ $settings['school_latitude'] ?? '-3.695' }}/{{ $settings['school_longitude'] ?? '128.18' }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 8px; color: #1769d9; font-weight: 700; text-decoration: none;">
+      <a href="{{ !empty($settings['school_maps_url']) ? $settings['school_maps_url'] : 'https://www.openstreetmap.org/?mlat=' . ($settings['school_latitude'] ?? '-3.695') . '&mlon=' . ($settings['school_longitude'] ?? '128.18') . '#map=17/' . ($settings['school_latitude'] ?? '-3.695') . '/' . ($settings['school_longitude'] ?? '128.18') }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 8px; color: #1769d9; font-weight: 700; text-decoration: none;">
         <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka peta lengkap
       </a>
     </div>

@@ -107,24 +107,16 @@
         <div class="information-panel">
             <div class="information-panel-heading">
                 <h3><i class="fa-solid fa-location-dot" style="color: #1769d9;"></i> Lokasi Sekolah di Peta</h3>
-                <p>Tentukan posisi SD Negeri Negeri Lama. Klik peta atau geser penanda untuk mengatur koordinat.</p>
+                <p>Tempel tautan lokasi SD Negeri Negeri Lama dari Google Maps.</p>
             </div>
 
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="form-group">
-                        <label for="school-latitude">Latitude</label>
-                        <input id="school-latitude" type="number" name="school_latitude" class="form-control" step="any" min="-90" max="90" required value="{{ old('school_latitude', $settings['school_latitude'] ?? '-3.695') }}">
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group">
-                        <label for="school-longitude">Longitude</label>
-                        <input id="school-longitude" type="number" name="school_longitude" class="form-control" step="any" min="-180" max="180" required value="{{ old('school_longitude', $settings['school_longitude'] ?? '128.18') }}">
-                    </div>
-                </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="school-maps-url">Tautan Lokasi Google Maps</label>
+                <input id="school-maps-url" type="url" name="school_maps_url" class="form-control" required maxlength="2048"
+                    value="{{ old('school_maps_url', $settings['school_maps_url'] ?? '') }}"
+                    placeholder="https://maps.app.goo.gl/... atau https://www.google.com/maps/place/...">
+                <span class="form-hint">Buka Google Maps, cari lokasi sekolah, pilih Bagikan/Salin tautan, lalu tempel tautannya di sini.</span>
             </div>
-            <div id="school-location-map" style="height: 320px; width: 100%; border-radius: 8px; border: 1px solid #dbe3ef;"></div>
         </div>
 
         <div class="form-actions" style="margin-top: 25px;">
@@ -133,8 +125,4 @@
         </div>
     </form>
 </div>
-@endsection
-
-@section('scripts')
-<script src="{{ asset('mentahan2/js/admin-kontak.js') }}?v={{ filemtime(public_path('mentahan2/js/admin-kontak.js')) ?: time() }}"></script>
 @endsection
